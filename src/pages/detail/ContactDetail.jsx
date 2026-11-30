@@ -43,7 +43,8 @@ export default function ContactDetail() {
   const [newDeal, setNewDeal] = useState(false);
   const [whatsApp, setWhatsApp] = useState(false);
   const [addMembership, setAddMembership] = useState(false);
-  const memberships = useMemberships("contact", id);
+  const contactCompanyId = contact?.companyId && typeof contact.companyId === "object" ? contact.companyId._id : contact?.companyId || "";
+  const memberships = useMemberships("contact", id, contactCompanyId);
   useTagCatalogue();
 
   const load = useCallback(async () => {

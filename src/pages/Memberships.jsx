@@ -40,6 +40,7 @@ const PLAN_DEFAULT_FORM = {
 
 
   price: 0,
+  meetingRoomHours: 0,
 
 
 
@@ -101,6 +102,7 @@ const MEMBERSHIP_DEFAULT_FORM = {
 
 
   monthlyValue: 0,
+  meetingRoomHours: 0,
 
 
 
@@ -1034,6 +1036,7 @@ export default function Membership() {
 
 
         price: Number(planForm.price) || 0,
+        meetingRoomHours: Number(planForm.meetingRoomHours) || 0,
 
 
 
@@ -1154,6 +1157,7 @@ export default function Membership() {
 
 
         price: Number(planForm.price) || 0,
+        meetingRoomHours: Number(planForm.meetingRoomHours) || 0,
 
 
 
@@ -1442,6 +1446,7 @@ export default function Membership() {
 
 
       price: plan.price ?? 0,
+      meetingRoomHours: plan.meetingRoomHours ?? 0,
 
 
 
@@ -1949,6 +1954,7 @@ export default function Membership() {
 
 
         monthlyValue: Number(membershipForm.monthlyValue) || 0,
+        meetingRoomHours: Number(membershipForm.meetingRoomHours) || 0,
 
 
 
@@ -2091,6 +2097,7 @@ export default function Membership() {
 
 
         monthlyValue: Number(membershipForm.monthlyValue) || 0,
+        meetingRoomHours: Number(membershipForm.meetingRoomHours) || 0,
 
 
 
@@ -2508,6 +2515,7 @@ export default function Membership() {
 
 
       monthlyValue: membership.monthlyValue ?? 0,
+      meetingRoomHours: membership.meetingRoomHours ?? 0,
 
 
 
@@ -5645,6 +5653,11 @@ export default function Membership() {
 
 
             </label>
+            <label>
+              Meeting room hours included per month
+              <input type="number" min="0" step="0.5" value={planForm.meetingRoomHours ?? 0}
+                onChange={(e) => setPlanForm((prev) => ({ ...prev, meetingRoomHours: e.target.value }))} />
+            </label>
 
 
 
@@ -6877,6 +6890,11 @@ export default function Membership() {
 
 
             </label>
+            <label>
+              Meeting room hours per month
+              <input type="number" min="0" step="0.5" value={membershipForm.meetingRoomHours ?? 0}
+                onChange={(e) => setMembershipForm((prev) => ({ ...prev, meetingRoomHours: e.target.value }))} />
+            </label>
 
 
 

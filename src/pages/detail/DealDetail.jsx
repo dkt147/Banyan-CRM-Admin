@@ -84,6 +84,11 @@ export default function DealDetail() {
     setClosing({ ...closing, busy: true, error: "" });
     try {
       await patch(closing.status === "won" ? { status: "won", paymentReceivedConfirmed: true } : { status: "lost", lostReason: closing.reason.trim() });
+      // 30 Nov: a won deal moved to the pipeline's won stage (Venue Hire: Deposit), so the board matches.
+      const wonStages = closing.status === "won" ? dealStages.filter((st) => st.isClosedWon) : [];
+      if (wonStages.length === 1 && wonStages[0]._id !== deal?.stageId?._id) {
+        try { await patch({ pipelineId: dealPipelineId, stageId: wonStages[0]._id }); } catch { /* the deal is won; the stage can be moved by hand */ }
+      }
       if (closing.status === "won" && MEMBERSHIP_PIPELINES.includes(deal?.pipelineId?.key) && deal?.contactId) setWonMembership(true);
       setClosing(null);
     } catch (err) { setClosing((c) => ({ ...c, busy: false, error: err.message })); }
