@@ -1859,7 +1859,7 @@ export default function Membership() {
 
 
 
-      if (!membershipForm.companyId.trim()) {
+      if (false) { // company is optional: person-only memberships (2 Dec, F3)
 
 
 
@@ -1928,7 +1928,7 @@ export default function Membership() {
 
 
 
-        companyId: membershipForm.companyId.trim(),
+        companyId: membershipForm.companyId.trim() || undefined,
 
 
 
@@ -2071,7 +2071,7 @@ export default function Membership() {
 
 
 
-        companyId: membershipForm.companyId.trim(),
+        companyId: membershipForm.companyId.trim() || null,
 
 
 
@@ -6342,7 +6342,7 @@ export default function Membership() {
 
             <label>
 
-              Company *
+              Company (team memberships only)
 
               <select
 

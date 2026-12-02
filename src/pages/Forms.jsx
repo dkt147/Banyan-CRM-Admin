@@ -208,7 +208,7 @@ function FormEditor({ editing, onClose, onSaved }) {
   useEffect(() => {
     if (!v.pipelineId) { setStages([]); return; }
     request(`/pipelines/${v.pipelineId}/stages`, { query: { isActive: true, sort: "sortOrder", order: "asc" } })
-      .then((r) => setStages(r.data?.items || r.data || [])).catch(() => setStages([]));
+      .then((r) => setStages((r.data?.items || r.data || []).filter((s) => s.isActive !== false))).catch(() => setStages([]));
   }, [v.pipelineId, request]);
 
   async function save() {

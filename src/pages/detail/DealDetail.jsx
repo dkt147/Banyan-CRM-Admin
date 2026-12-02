@@ -54,7 +54,7 @@ export default function DealDetail() {
   useEffect(() => {
     if (!pipelineId) return;
     request(`/pipelines/${pipelineId}/stages`, { query: { isActive: true, sort: "sortOrder", order: "asc" } })
-      .then((r) => setMove((m) => ({ ...m, stages: r.data?.items || r.data || [] })))
+      .then((r) => setMove((m) => ({ ...m, stages: (r.data?.items || r.data || []).filter((s) => s.isActive !== false) })))
       .catch(() => setMove((m) => ({ ...m, stages: [] })));
   }, [pipelineId, request]);
 
@@ -62,7 +62,7 @@ export default function DealDetail() {
   useEffect(() => {
     if (!dealPipelineId) return;
     request(`/pipelines/${dealPipelineId}/stages`, { query: { isActive: true, sort: "sortOrder", order: "asc" } })
-      .then((r) => setDealStages(r.data?.items || r.data || []))
+      .then((r) => setDealStages((r.data?.items || r.data || []).filter((s) => s.isActive !== false)))
       .catch(() => setDealStages([]));
   }, [dealPipelineId, request]);
 

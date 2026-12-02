@@ -41,7 +41,7 @@ export default function MembershipModal({ contact, company, deal, onClose, onCre
     contactId: contact?._id || "", planId: "", status: "active", startAt: start, renewalAt: addMonths(start, 1),
     monthlyValue: deal?.value ? String(deal.value) : "", seats: "1", memberCode: "", notes: deal ? `From deal: ${deal.title}` : "",
     tagMember: true, newPlan: { name: "", type: planType, price: "", hours: "" },
-    meetingRoomHours: "", forCompany: Boolean(company || companyOf(contact) || contact?.companyId),
+    meetingRoomHours: "0", forCompany: Boolean(company || companyOf(contact) || contact?.companyId),
   });
   const set = (patch) => setForm((f) => ({ ...f, ...patch }));
 
@@ -53,7 +53,7 @@ export default function MembershipModal({ contact, company, deal, onClose, onCre
         const items = r.data?.items || (Array.isArray(r.data) ? r.data : []);
         setPlans(items);
         const match = items.find((p) => p.type === planType) || items[0];
-        if (match) setForm((f) => ({ ...f, planId: match._id, monthlyValue: f.monthlyValue || (match.price ? String(match.price) : ""), meetingRoomHours: isOffice(match) ? String(OFFICE_HOURS_PER_DESK) : match.meetingRoomHours ? String(match.meetingRoomHours) : "" }));
+        if (match) setForm((f) => ({ ...f, planId: match._id, monthlyValue: f.monthlyValue || (match.price ? String(match.price) : ""), meetingRoomHours: isOffice(match) ? String(OFFICE_HOURS_PER_DESK) : String(match.meetingRoomHours || 0) }));
         else setForm((f) => ({ ...f, planId: "new" }));
       })
       .catch((e) => alive && (setPlans([]), setError(e.message || "Could not load the plans.")));
@@ -69,7 +69,7 @@ export default function MembershipModal({ contact, company, deal, onClose, onCre
   const plan = useMemo(() => (plans || []).find((p) => p._id === form.planId) || null, [plans, form.planId]);
   function pickPlan(id) {
     const p = (plans || []).find((x) => x._id === id);
-    set({ planId: id, monthlyValue: deal?.value ? form.monthlyValue : p?.price ? String(p.price) : form.monthlyValue, meetingRoomHours: isOffice(p) ? String((Number(form.seats) || 1) * OFFICE_HOURS_PER_DESK) : p?.meetingRoomHours ? String(p.meetingRoomHours) : form.meetingRoomHours });
+    set({ planId: id, monthlyValue: deal?.value ? form.monthlyValue : p?.price ? String(p.price) : "", meetingRoomHours: isOffice(p) ? String((Number(form.seats) || 1) * OFFICE_HOURS_PER_DESK) : String(p?.meetingRoomHours || 0) });
   }
 
   async function save() {
@@ -83,7 +83,8 @@ export default function MembershipModal({ contact, company, deal, onClose, onCre
     if (Number.isNaN(monthly) || monthly < 0) { setError("The monthly price must be a number."); return; }
     const seats = Number(form.seats) || 1;
     if (seats < 1 || seats > 500) { setError("Seats must be between 1 and 500."); return; }
-    const hours = form.meetingRoomHours === "" ? 0 : Number(form.meetingRoomHours);
+    if (String(form.meetingRoomHours).trim() === "") { setError("Enter the meeting room hours per month (0 if none)."); return; }
+    const hours = Number(form.meetingRoomHours);
     if (Number.isNaN(hours) || hours < 0 || hours > 500) { setError("Meeting room hours must be a number from 0 to 500."); return; }
     setBusy(true);
     try {

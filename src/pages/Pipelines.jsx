@@ -547,11 +547,11 @@ export default function Pipelines() {
           }),
         ]);
 
-      setStages(
-        Array.isArray(stageResponse.data)
-          ? stageResponse.data
-          : stageResponse.data?.items || [],
-      );
+      // Retest 2 Dec (F1): the server returns inactive stages too; "Active only" hides them.
+      const stageRows = Array.isArray(stageResponse.data)
+        ? stageResponse.data
+        : stageResponse.data?.items || [];
+      setStages(activeOnly ? stageRows.filter((s) => s.isActive !== false) : stageRows);
 
       const dealItems = dealResponse.data?.items || dealResponse.data || [];
 

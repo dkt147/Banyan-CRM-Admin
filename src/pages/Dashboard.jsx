@@ -395,7 +395,7 @@ export default function Dashboard() {
             `/pipelines/${selectedPipeline._id}/stages`,
           );
           if (alive) {
-            const stageRows = unwrapList(stageResponse);
+            const stageRows = unwrapList(stageResponse).filter((s) => s.isActive !== false);
             setStages(stageRows);
             setDealForm((current) => ({
               ...current,
@@ -418,7 +418,7 @@ export default function Dashboard() {
     setDealForm((current) => ({ ...current, pipelineId, stageId: "" }));
     try {
       const response = await request(`/pipelines/${pipelineId}/stages`);
-      const rows = unwrapList(response);
+      const rows = unwrapList(response).filter((s) => s.isActive !== false);
       setStages(rows);
       setDealForm((current) => ({ ...current, stageId: rows[0]?._id || "" }));
     } catch (e) {

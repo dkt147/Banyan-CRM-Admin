@@ -118,7 +118,9 @@ function BookingDialog({ config: C, initial, onClose, onBooked }) {
   const [credit, setCredit] = useState(null);        // null | { loading } | { data } | { error }
   const [payWith, setPayWith] = useState("card");    // card | credits
   const pickedCompanyId = picked && (typeof picked.companyId === "object" ? picked.companyId?._id : picked.companyId);
+  // "December 2026" rather than "2026-12" (retest 2 Dec).
   const creditMonth = date ? date.slice(0, 7) : "";
+  const creditMonthLabel = date ? new Date(`${date.slice(0, 7)}-01T12:00:00+08:00`).toLocaleDateString("en-GB", { month: "long", year: "numeric", timeZone: "Asia/Hong_Kong" }) : "";
   useEffect(() => {
     setPayWith("card");
     if (!pickedCompanyId || !creditMonth) { setCredit(null); return undefined; }
@@ -379,7 +381,7 @@ function BookingDialog({ config: C, initial, onClose, onBooked }) {
                 {" "}Meeting room credits from {companyName}
                 <small>{credit.loading ? "Checking credits…" : credit.error ? credit.error
                   : cd.allowance + (cd.adjustments || 0) <= 0 ? "This company has no monthly allowance."
-                    : `${cd.remaining} of ${cd.allowance + (cd.adjustments || 0)} hours left in ${creditMonth}${enough ? ` · uses ${hours}` : ` · needs ${hours}`}`}</small>
+                    : `${cd.remaining} of ${cd.allowance + (cd.adjustments || 0)} hours left in ${creditMonthLabel}${enough ? ` · uses ${hours}` : ` · needs ${hours}`}`}</small>
               </label>
               {payWith === "credits" && <p className="bnrb-muted">Booked for {personLabel(picked)}, with no payment. The confirmation goes to their email on the CRM contact.</p>}
             </fieldset>

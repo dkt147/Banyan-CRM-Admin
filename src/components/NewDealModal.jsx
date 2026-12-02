@@ -43,7 +43,7 @@ export default function NewDealModal({ contact = null, contacts = null, company 
     request(`/pipelines/${v.pipelineId}/stages`, { query: { isActive: true, sort: "sortOrder", order: "asc" } })
       .then((r) => {
         if (!alive) return;
-        const rows = r.data?.items || r.data || [];
+        const rows = (r.data?.items || r.data || []).filter((s) => s.isActive !== false);
         setStages(Array.isArray(rows) ? rows : []);
         setV((x) => ({ ...x, stageId: rows.some?.((s) => s._id === x.stageId) ? x.stageId : rows[0]?._id || "" }));
       })
