@@ -17,6 +17,9 @@ const addMonths = (ymd, n) => {
 };
 const hkMidnight = (ymd) => (ymd ? new Date(`${ymd}T00:00:00+08:00`).toISOString() : undefined);
 const PLAN_TYPES = [["membership", "Coworking"], ["private_office", "Private office"], ["virtual_office", "Virtual office"], ["other", "Other"]];
+// 2 Dec decision: private offices get 2 meeting room hours per desk per month (editable per office).
+const OFFICE_HOURS_PER_DESK = 2;
+const isOffice = (p) => p?.type === "private_office";
 const companyOf = (c) => (c?.companyId && typeof c.companyId === "object" ? c.companyId : null);
 const TYPE_BY_PIPELINE = { membership: "membership", "private-office": "private_office", "virtual-office": "virtual_office" };
 const personName = (c) => [c?.firstName, c?.lastName].filter(Boolean).join(" ") || c?.email || "Contact";
@@ -50,7 +53,7 @@ export default function MembershipModal({ contact, company, deal, onClose, onCre
         const items = r.data?.items || (Array.isArray(r.data) ? r.data : []);
         setPlans(items);
         const match = items.find((p) => p.type === planType) || items[0];
-        if (match) setForm((f) => ({ ...f, planId: match._id, monthlyValue: f.monthlyValue || (match.price ? String(match.price) : ""), meetingRoomHours: match.meetingRoomHours ? String(match.meetingRoomHours) : "" }));
+        if (match) setForm((f) => ({ ...f, planId: match._id, monthlyValue: f.monthlyValue || (match.price ? String(match.price) : ""), meetingRoomHours: isOffice(match) ? String(OFFICE_HOURS_PER_DESK) : match.meetingRoomHours ? String(match.meetingRoomHours) : "" }));
         else setForm((f) => ({ ...f, planId: "new" }));
       })
       .catch((e) => alive && (setPlans([]), setError(e.message || "Could not load the plans.")));
@@ -66,7 +69,7 @@ export default function MembershipModal({ contact, company, deal, onClose, onCre
   const plan = useMemo(() => (plans || []).find((p) => p._id === form.planId) || null, [plans, form.planId]);
   function pickPlan(id) {
     const p = (plans || []).find((x) => x._id === id);
-    set({ planId: id, monthlyValue: deal?.value ? form.monthlyValue : p?.price ? String(p.price) : form.monthlyValue, meetingRoomHours: p?.meetingRoomHours ? String(p.meetingRoomHours) : form.meetingRoomHours });
+    set({ planId: id, monthlyValue: deal?.value ? form.monthlyValue : p?.price ? String(p.price) : form.monthlyValue, meetingRoomHours: isOffice(p) ? String((Number(form.seats) || 1) * OFFICE_HOURS_PER_DESK) : p?.meetingRoomHours ? String(p.meetingRoomHours) : form.meetingRoomHours });
   }
 
   async function save() {
@@ -175,7 +178,7 @@ export default function MembershipModal({ contact, company, deal, onClose, onCre
         <label>Start date<input type="date" value={form.startAt} onChange={(e) => set({ startAt: e.target.value, renewalAt: e.target.value ? addMonths(e.target.value, 1) : form.renewalAt })} /></label>
         <label>Next renewal<input type="date" value={form.renewalAt} min={form.startAt} onChange={(e) => set({ renewalAt: e.target.value })} /></label>
         <label>This member pays (HK$ / month)<input type="number" min="0" value={form.monthlyValue} placeholder={plan?.price ? String(plan.price) : "0"} onChange={(e) => set({ monthlyValue: e.target.value })} /></label>
-        <label>Seats (people covered)<input type="number" min="1" max="500" value={form.seats} onChange={(e) => set({ seats: e.target.value })} /></label>
+        <label>Seats (people covered)<input type="number" min="1" max="500" value={form.seats} onChange={(e) => set({ seats: e.target.value, ...(isOffice(plan) || (form.planId === "new" && form.newPlan.type === "private_office") ? { meetingRoomHours: String((Number(e.target.value) || 1) * OFFICE_HOURS_PER_DESK) } : {}) })} /></label>
         <label>Meeting room hours / month<input type="number" min="0" step="0.5" value={form.meetingRoomHours} placeholder="0" onChange={(e) => set({ meetingRoomHours: e.target.value })} /></label>
         <p className="lk-muted ms-span">The plan is what you sell (e.g. Hot desk, HK$2,500). "This member pays" is their actual price, the same unless they have a discount. Meeting room hours become {form.forCompany && teamCompanyName ? `${teamCompanyName}'s` : "this person's"} monthly credits.</p>
         <label>Member code (optional)<input value={form.memberCode} maxLength={40} onChange={(e) => set({ memberCode: e.target.value })} /></label>

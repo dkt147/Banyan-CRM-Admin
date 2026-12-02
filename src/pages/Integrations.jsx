@@ -93,7 +93,7 @@ export default function Integrations() {
       }
     } catch (e) {
       if (popup && !popup.closed) popup.close();
-      setError(e.status === 404 ? "Connecting Xero needs the latest server update." : e.message || "Could not start the Xero sign-in.");
+      setError(e.status === 404 ? "Connecting Xero needs the latest server update." : /XERO_CLIENT/.test(e.message || "") ? "Xero isn't set up on the server yet. Your developer needs to add the Xero app details first; then this button will work." : e.message || "Could not start the Xero sign-in.");
     } finally { setConnectingXero(false); }
   }
   function open(i) {
