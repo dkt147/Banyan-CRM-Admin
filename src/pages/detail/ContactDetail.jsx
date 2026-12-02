@@ -16,6 +16,7 @@ import { birthdayInput, formatBirthday, parseBirthday, turningAge } from "../../
 import { useTagCatalogue } from "../../utils/contactTags";
 import WhatsAppSendModal from "../../components/WhatsAppSendModal";
 import MembershipModal from "../../components/MembershipModal";
+import { CreditsCard } from "../../components/CompanyCredits";
 
 const isBirthdayToday = (b) => {
   const m = /(\d{2})-(\d{2})$/.exec(String(b || ""));
@@ -130,6 +131,11 @@ export default function ContactDetail() {
         <TagEditor tags={contact.tags || []} canEdit={canWrite} onChange={(tags) => save({ tags })} />
         <MembershipCard state={memberships} onAdd={canWrite && !contact.isArchived ? () => setAddMembership(true) : undefined} />
         <DayPassCard contact={contact} />
+        {/* Own meeting room credits (3 Dec): freelancers, and people with a "This person only" membership.
+            Team members use their company's credits, shown on the company page. */}
+        {(Number(contact.meetingRoomCreditHours) > 0 || !contactCompanyId) && (
+          <CreditsCard contactId={id} allowance={contact.meetingRoomCreditHours || 0} onAllowanceSaved={() => load()} />
+        )}
         <Card title="Record">
           <dl className="dl-fields">
             <div className="dl-field"><dt>Owner</dt><dd>{contact.ownerId?.name || "—"}</dd></div>

@@ -24,7 +24,11 @@ function entryHours(x) {
   return `${Number(x.hours) < 0 ? "−" : "+"}${hours(n)}`;
 }
 
-export function CreditsCard({ companyId, allowance: initialAllowance, onAllowanceSaved }) {
+// 3 Dec: also a person's own pool (holderType "contact"): GET/POST /contacts/:id/credits[/adjust],
+// allowance on PATCH /contacts/:id { meetingRoomCreditHours }.
+export function CreditsCard({ companyId, contactId, allowance: initialAllowance, onAllowanceSaved }) {
+  const isPerson = Boolean(contactId);
+  const base = isPerson ? `/contacts/${contactId}` : `/companies/${companyId}`;
   const { request } = useAuth();
   const perms = usePermissions();
   const canEditAllowance = perms.can("records.write");
@@ -40,7 +44,7 @@ export function CreditsCard({ companyId, allowance: initialAllowance, onAllowanc
   const load = useCallback(async () => {
     setState((s) => ({ ...s, loading: true, error: "" }));
     try {
-      const data = (await request(`/companies/${companyId}/credits`, { query: { month } })).data;
+      const data = (await request(`${base}/credits`, { query: { month } })).data;
       setState({ data, loading: false, error: "" });
       // nextBookingMonth (backend, when sent): month of the company’s next upcoming credit booking.
       if (!autoJumped.current) {
@@ -50,15 +54,15 @@ export function CreditsCard({ companyId, allowance: initialAllowance, onAllowanc
       }
     }
     catch (e) { setState({ data: null, loading: false, error: e.status === 404 ? "" : e.message || "Could not load credits." }); }
-  }, [companyId, month, request]);
+  }, [base, month, request]);
   useEffect(() => { load(); }, [load]);
 
   async function saveAllowance() {
     const n = Number(editAllowance);
-    if (!Number.isInteger(n) || n < 0 || n > 200) { setSaveError("Enter whole hours from 0 to 200."); return; }
+    if (Number.isNaN(n) || n < 0 || n > 5000 || Math.round(n * 2) !== n * 2) { setSaveError("Enter hours from 0 to 5000, in half-hour steps."); return; }
     setSaving(true); setSaveError("");
     try {
-      const r = await request(`/companies/${companyId}`, { method: "PATCH", body: { meetingRoomCreditHours: n } });
+      const r = await request(base, { method: "PATCH", body: { meetingRoomCreditHours: n } });
       setEditAllowance(null); onAllowanceSaved?.(r.data); await load();
     } catch (e) { setSaveError(e.message); }
     finally { setSaving(false); }
@@ -70,7 +74,7 @@ export function CreditsCard({ companyId, allowance: initialAllowance, onAllowanc
     if (!adjust.note.trim()) { setAdjust({ ...adjust, error: "Add a note saying why." }); return; }
     setAdjust({ ...adjust, busy: true, error: "" });
     try {
-      await request(`/companies/${companyId}/credits/adjust`, { method: "POST", body: { hours: h, note: adjust.note.trim(), month } });
+      await request(`${base}/credits/adjust`, { method: "POST", body: { hours: h, note: adjust.note.trim(), month } });
       setAdjust(null); await load();
     } catch (err) { setAdjust((a) => ({ ...a, busy: false, error: err.message })); }
   }
@@ -81,7 +85,7 @@ export function CreditsCard({ companyId, allowance: initialAllowance, onAllowanc
   const pct = total > 0 ? Math.min(100, ((d?.used || 0) / total) * 100) : 0;
 
   return (
-    <Card title="Meeting room credits">
+    <Card title={isPerson ? "Own meeting room credits" : "Meeting room credits"}>
       <div className="cc-head">
         <div className="cc-month">
           <button type="button" className="btn ghost small" aria-label="Previous month" onClick={() => setMonth((m) => shiftMonth(m, -1))}>‹</button>
@@ -89,7 +93,7 @@ export function CreditsCard({ companyId, allowance: initialAllowance, onAllowanc
           <button type="button" className="btn ghost small" aria-label="Next month" onClick={() => setMonth((m) => shiftMonth(m, 1))}>›</button>
           {month !== hkMonth() && <button type="button" className="av-link" onClick={() => setMonth(hkMonth())}>This month</button>}
         </div>
-        <p className="lk-muted">1 credit = 1 hour. Anyone at the company can use them. Credits count in the month of the booking, not when it was made. Unused credits don't carry over.</p>
+        <p className="lk-muted">1 credit = 1 hour. {isPerson ? "Only this person can use them (from a “This person only” membership or set here)." : "Anyone at the company can use them."} Credits count in the month of the booking, not when it was made. Unused credits don't carry over.</p>
       </div>
       {state.error && <p className="lk-warn-text">{state.error}</p>}
 
@@ -99,7 +103,7 @@ export function CreditsCard({ companyId, allowance: initialAllowance, onAllowanc
           <b>{hours(allowance)}{canEditAllowance && <button type="button" className="av-link" onClick={() => setEditAllowance(String(allowance))}>Change</button>}</b>
         ) : (
           <span className="cc-edit">
-            <input type="number" min={0} max={200} step={1} value={editAllowance} disabled={saving} onChange={(e) => setEditAllowance(e.target.value)} aria-label="Monthly allowance in hours" /> h
+            <input type="number" min={0} max={5000} step={0.5} value={editAllowance} disabled={saving} onChange={(e) => setEditAllowance(e.target.value)} aria-label="Monthly allowance in hours" /> h
             <button type="button" className="btn primary small" onClick={saveAllowance} disabled={saving}>{saving ? "Saving…" : "Save"}</button>
             <button type="button" className="btn ghost small" onClick={() => { setEditAllowance(null); setSaveError(""); }} disabled={saving}>Cancel</button>
           </span>
@@ -131,7 +135,7 @@ export function CreditsCard({ companyId, allowance: initialAllowance, onAllowanc
             </tbody>
           </table>
         ) : <p className="rr-empty">No credits used in {monthLabel(month)}.</p>}
-      </> : !state.loading && <p className="rr-empty">No allowance set. {canEditAllowance ? "Click “Change” to give this company monthly meeting room hours." : ""}</p>}
+      </> : !state.loading && <p className="rr-empty">No allowance set. {canEditAllowance ? `Click “Change” to give this ${isPerson ? "person" : "company"} monthly meeting room hours.` : ""}</p>}
 
       {canAdjust && (adjust ? (
         <form className="cc-adjust" onSubmit={submitAdjust}>

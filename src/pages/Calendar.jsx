@@ -609,13 +609,15 @@ export default function Calendar() {
       <div className="av-card">
         <h3>Meeting room credits <small className="av-muted">this month</small></h3>
         {credits === null && <p className="av-muted">Loading…</p>}
-        {credits?.length === 0 && <p className="av-muted">No company has a monthly allowance yet. Set one on the company's page.</p>}
+        {credits?.length === 0 && <p className="av-muted">No company or person has a monthly allowance yet. Set one on their page.</p>}
         {(credits || []).map((row) => {
           const total = (row.allowance || 0) + (row.adjustments || 0);
           const ratio = total > 0 ? (row.used || 0) / total : 0;
           const warn = total > 0 && ratio >= 0.8;
-          return <div key={row.company?.id || row.company?._id} className="av-credit">
-            <div className="av-credit-row"><Link to={recordHref.company(row.company?.id || row.company?._id)}>{row.company?.name}</Link><em>{fmtHours(row.used)} / {fmtHours(total)} hrs</em></div>
+          // 3 Dec: rows can be a company or a person (holder.type "contact").
+          const h = row.holder || (row.company ? { type: "company", id: row.company.id || row.company._id, name: row.company.name } : { type: "contact", id: row.contact?.id || row.contact?._id, name: row.contact?.name });
+          return <div key={`${h.type}-${h.id}`} className="av-credit">
+            <div className="av-credit-row"><Link to={h.type === "contact" ? recordHref.contact(h.id) : recordHref.company(h.id)}>{h.name}</Link>{h.type === "contact" && <small className="av-muted"> (own hours)</small>}<em>{fmtHours(row.used)} / {fmtHours(total)} hrs</em></div>
             <div className="av-bar"><i className={warn ? "warn" : ""} style={{ width: `${Math.min(100, ratio * 100)}%` }} /></div>
             {warn && <small className="av-warn">{row.remaining > 0 ? `${fmtHours(row.remaining)} hrs left. Offer a top-up?` : "No credits left this month."}</small>}
           </div>;

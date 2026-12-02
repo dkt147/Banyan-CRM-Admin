@@ -115,22 +115,25 @@ function BookingDialog({ config: C, initial, onClose, onBooked }) {
   // Meeting room credits: when the picked contact's company has credits for the booking's month,
   // staff can book without payment (POST /room-bookings/credit-booking).
   const [picked, setPicked] = useState(null);        // CRM contact chosen in the picker
-  const [credit, setCredit] = useState(null);        // null | { loading } | { data } | { error }
-  const [payWith, setPayWith] = useState("card");    // card | credits
+  // 3 Dec: two pools. person = the contact's own hours; company = their company's.
+  const [credit, setCredit] = useState(null);        // null | { loading } | { person, company, error }
+  const [payWith, setPayWith] = useState("card");    // card | credits:contact | credits:company
   const pickedCompanyId = picked && (typeof picked.companyId === "object" ? picked.companyId?._id : picked.companyId);
   // "December 2026" rather than "2026-12" (retest 2 Dec).
   const creditMonth = date ? date.slice(0, 7) : "";
   const creditMonthLabel = date ? new Date(`${date.slice(0, 7)}-01T12:00:00+08:00`).toLocaleDateString("en-GB", { month: "long", year: "numeric", timeZone: "Asia/Hong_Kong" }) : "";
   useEffect(() => {
     setPayWith("card");
-    if (!pickedCompanyId || !creditMonth) { setCredit(null); return undefined; }
+    if (!picked?._id || !creditMonth) { setCredit(null); return undefined; }
     let active = true;
     setCredit({ loading: true });
-    request(`/companies/${pickedCompanyId}/credits`, { query: { month: creditMonth } })
-      .then((res) => active && setCredit({ data: res.data }))
-      .catch((e) => active && setCredit({ error: e.message }));
+    const get = (path) => request(path, { query: { month: creditMonth } }).then((res) => res.data).catch((e) => (e.status === 404 ? null : { error: e.message }));
+    Promise.all([
+      get(`/contacts/${picked._id}/credits`),
+      pickedCompanyId ? get(`/companies/${pickedCompanyId}/credits`) : Promise.resolve(null),
+    ]).then(([person, company]) => active && setCredit({ person, company }));
     return () => { active = false; };
-  }, [pickedCompanyId, creditMonth, request]);
+  }, [picked?._id, pickedCompanyId, creditMonth, request]);
   const cache = useRef({});
 
   const r = C.rooms.find((x) => x.key === room) || null;
@@ -218,11 +221,11 @@ function BookingDialog({ config: C, initial, onClose, onBooked }) {
     setInvalid(bad); setFormError(msg);
     if (msg) return;
     setSubmitting(true);
-    if (payWith === "credits") {
+    if (payWith.startsWith("credits")) {
       try {
         const res = await request("/room-bookings/credit-booking", {
           method: "POST",
-          body: { room, date, start: sel.start, hours, contactId: picked._id, notes: d.notes.trim().slice(0, notesRoom) },
+          body: { room, date, start: sel.start, hours, contactId: picked._id, holder: payWith.split(":")[1] || undefined, notes: d.notes.trim().slice(0, notesRoom) },
         });
         setResult({ kind: "credits", data: res.data || {}, note: `${roomLabel(r)}, ${longDate(date)}, ${hl(sel.start)}–${hl(sel.end)}` });
         onBooked?.(res.data?.booking);
@@ -352,9 +355,9 @@ function BookingDialog({ config: C, initial, onClose, onBooked }) {
     return (
       <Shell title="Your details" step={2} onClose={requestClose} footer={<>
         <button type="button" className="bnrb-btn bnrb-btn-ghost bnrb-back" onClick={() => setStep(1)}>Back</button>
-        <div className="bnrb-summary"><span>Total</span><span className="bnrb-total">{payWith === "credits" ? `${hours} credit${hours === 1 ? "" : "s"}` : money(r.price * hours)}</span></div>
+        <div className="bnrb-summary"><span>Total</span><span className="bnrb-total">{payWith.startsWith("credits") ? `${hours} credit${hours === 1 ? "" : "s"}` : money(r.price * hours)}</span></div>
         <button type="button" className="bnrb-btn bnrb-pay" onClick={submit} disabled={submitting}>
-          {submitting ? <><i className="bnrb-spin" aria-hidden="true" /> {payWith === "credits" ? "Booking…" : "Creating the payment link…"}</> : payWith === "credits" ? "Book with credits" : "Create payment link"}
+          {submitting ? <><i className="bnrb-spin" aria-hidden="true" /> {payWith.startsWith("credits") ? "Booking…" : "Creating the payment link…"}</> : payWith.startsWith("credits") ? "Book with credits" : "Create payment link"}
         </button>
       </>}>
         <div className="bnrb-recap">
@@ -369,21 +372,31 @@ function BookingDialog({ config: C, initial, onClose, onBooked }) {
           phone: c.phone || c.mobile || d.phone,
         })); }} />
         {picked && credit && (() => {
-          const cd = credit.data;
-          const companyName = cd?.company?.name || (typeof picked.companyId === "object" ? picked.companyId?.name : "") || "their company";
-          const enough = cd && cd.remaining >= hours;
+          const total = (p) => (p ? (p.allowance || 0) + (p.adjustments || 0) : 0);
+          const companyName = credit.company?.company?.name || credit.company?.holder?.name || (typeof picked.companyId === "object" ? picked.companyId?.name : "") || "their company";
+          const pools = [];
+          // Own hours: shown when the person has any (allowance or remaining); team members usually don't.
+          if (credit.person && !credit.person.error && (total(credit.person) > 0 || credit.person.remaining > 0)) pools.push({ key: "credits:contact", label: `${personLabel(picked)}'s own hours`, d: credit.person });
+          if (pickedCompanyId) pools.push({ key: "credits:company", label: `Meeting room credits from ${companyName}`, d: credit.company, none: "This company has no monthly allowance." });
+          if (!pools.length && !credit.loading) return null;
           return (
             <fieldset className="bnrb-pay-with">
               <legend>Payment</legend>
               <label><input type="radio" name="bnrb-pay" checked={payWith === "card"} onChange={() => setPayWith("card")} /> Card, through Stripe ({money(r.price * hours)})</label>
-              <label className={enough ? "" : "is-disabled"}>
-                <input type="radio" name="bnrb-pay" disabled={!enough} checked={payWith === "credits"} onChange={() => setPayWith("credits")} />
-                {" "}Meeting room credits from {companyName}
-                <small>{credit.loading ? "Checking credits…" : credit.error ? credit.error
-                  : cd.allowance + (cd.adjustments || 0) <= 0 ? "This company has no monthly allowance."
-                    : `${cd.remaining} of ${cd.allowance + (cd.adjustments || 0)} hours left in ${creditMonthLabel}${enough ? ` · uses ${hours}` : ` · needs ${hours}`}`}</small>
-              </label>
-              {payWith === "credits" && <p className="bnrb-muted">Booked for {personLabel(picked)}, with no payment. The confirmation goes to their email on the CRM contact.</p>}
+              {credit.loading && <small className="bnrb-muted">Checking credits…</small>}
+              {pools.map((p) => {
+                const enough = p.d && !p.d.error && p.d.remaining >= hours;
+                return (
+                  <label key={p.key} className={enough ? "" : "is-disabled"}>
+                    <input type="radio" name="bnrb-pay" disabled={!enough} checked={payWith === p.key} onChange={() => setPayWith(p.key)} />
+                    {" "}{p.label}
+                    <small>{!p.d ? (p.none || "No allowance.") : p.d.error ? p.d.error
+                      : total(p.d) <= 0 && !(p.d.remaining > 0) ? (p.none || "No monthly allowance.")
+                        : `${p.d.remaining} of ${total(p.d)} hours left in ${creditMonthLabel}${enough ? ` · uses ${hours}` : ` · needs ${hours}`}`}</small>
+                  </label>
+                );
+              })}
+              {payWith.startsWith("credits") && <p className="bnrb-muted">Booked for {personLabel(picked)}, with no payment, from {payWith === "credits:contact" ? "their own hours" : `${companyName}'s hours`}. The confirmation goes to their email on the CRM contact.</p>}
             </fieldset>
           );
         })()}
@@ -566,6 +579,7 @@ function ResultView({ result, checkout, syncState, onClose, onAgain }) {
           <p>{result.note}. No payment was taken; a confirmation has been sent to the customer.</p>
           <dl className="bnrb-dl">
             {b?.booking?.ref && <><dt>Reference</dt><dd>{b.booking.ref}</dd></>}
+            {b?.holder?.name && <><dt>Paid from</dt><dd>{b.holder.type === "contact" ? `${b.holder.name}'s own hours` : `${b.holder.name}'s hours`}</dd></>}
             {b?.credits && <><dt>Credits left</dt><dd>{b.credits.remaining} h in {b.credits.month}</dd></>}
           </dl>
         </div>
