@@ -392,7 +392,7 @@ function BookingDialog({ config: C, initial, onClose, onBooked }) {
                     {" "}{p.label}
                     <small>{!p.d ? (p.none || "No allowance.") : p.d.error ? p.d.error
                       : total(p.d) <= 0 && !(p.d.remaining > 0) ? (p.none || "No monthly allowance.")
-                        : `${p.d.remaining} of ${total(p.d)} hours left in ${creditMonthLabel}${enough ? ` · uses ${hours}` : ` · needs ${hours}`}`}</small>
+                        : `${p.d.remaining} of ${total(p.d)} ${Number(total(p.d)) === 1 ? "hour" : "hours"} left in ${creditMonthLabel}${enough ? ` · uses ${hours}` : ` · needs ${hours}`}`}</small>
                   </label>
                 );
               })}

@@ -146,7 +146,7 @@ export default function MembershipModal({ contact, company, deal, onClose, onCre
         {teamCompanyName && (
           <label>Membership is for
             <select value={form.forCompany ? "company" : "person"} onChange={(e) => set({ forCompany: e.target.value === "company" })}>
-              <option value="company">{teamCompanyName} (the team; this person is the main contact)</option>
+              <option value="company">{teamCompanyName} (the team; this person becomes the main contact)</option>
               <option value="person">This person only</option>
             </select>
           </label>

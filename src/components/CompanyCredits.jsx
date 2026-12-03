@@ -55,7 +55,8 @@ export function CreditsCard({ companyId, contactId, allowance: initialAllowance,
     }
     catch (e) { setState({ data: null, loading: false, error: e.status === 404 ? "" : e.message || "Could not load credits." }); }
   }, [base, month, request]);
-  useEffect(() => { load(); }, [load]);
+  // Reload when the allowance changes on the page (e.g. a membership with hours was just added).
+  useEffect(() => { load(); }, [load, initialAllowance]);
 
   async function saveAllowance() {
     const n = Number(editAllowance);
