@@ -39,6 +39,8 @@ import Reports from "./pages/Reports";
 import Settings from "./pages/Settings";
 import TagSettings from "./pages/TagSettings";
 import Events, { EventDetail } from "./pages/Events";
+import SuggestedMessages from "./pages/SuggestedMessages";
+import Waitlist from "./pages/Waitlist";
 
 function CRMRoutes() {
   return (
@@ -49,6 +51,8 @@ function CRMRoutes() {
           <Route path="/dashboard" element={<Dashboard />} />
           <Route path="/tasks" element={<Tasks />} />
           <Route path="/tasks/:id" element={<TaskDetail />} />
+          <Route path="/suggested" element={<SuggestedMessages />} />
+          <Route path="/waitlist" element={<Waitlist />} />
           <Route path="/inbox" element={<Inbox />} />
           <Route path="/pipelines" element={<Pipelines />} />
           <Route path="/deal" element={<Deal />} />

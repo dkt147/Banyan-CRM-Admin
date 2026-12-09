@@ -5,6 +5,7 @@ import { DataState } from "../components/ListKit";
 import { useAuth } from "../auth/AuthContext";
 import { formatMoney } from "./detail/DealDetail";
 import Breakdown from "./reports/Breakdown";
+import Kpis from "./reports/Kpis";
 
 // Monthly and yearly reports from GET /reports/periodic (all records, Hong Kong months).
 // The server returns every month in from..to (zeros where empty) plus a one-sentence
@@ -100,6 +101,8 @@ export default function Reports() {
           <div key={id} className="panel rp-tile" title={help(id, desc)}><span>{label}</span><b>{fmt(kind, totals[id])}</b><small>{period === "month" ? year : "All years"}</small></div>
         ))}
       </div>
+
+      <Kpis />
 
       <Breakdown />
 

@@ -18,6 +18,7 @@ const PRIMARY_NAV = [
   { key: "companies", label: "Companies", icon: "Buildings", match: ["companies"] },
   { key: "deal", label: "Deals", icon: "Handshake", match: ["deal", "deals"] },
   { key: "tasks", label: "Tasks", icon: "CheckSquareOffset", match: ["tasks"] },
+  { key: "suggested", label: "Suggested messages", icon: "PaperPlaneTilt", match: ["suggested"] },
   { key: "calendar", label: "Bookings and Calendar", icon: "CalendarDots", match: ["calendar", "bookings", "room-bookings"] },
   { key: "automation", label: "Automations", icon: "FlowArrow", match: ["automation"] },
   { key: "forms", label: "Forms", icon: "ClipboardText", match: ["forms"] },
@@ -29,6 +30,7 @@ const PRIMARY_NAV = [
 const MORE_NAV = [
   { key: "inbox", label: "Inbox", icon: "Tray", match: ["inbox"] },
   { key: "pipelines", label: "Pipelines", icon: "Kanban", match: ["pipelines"] },
+  { key: "waitlist", label: "Waitlist", icon: "Hourglass", match: ["waitlist"] },
   { key: "templates", label: "Templates", icon: "EnvelopeOpen", match: ["templates"] },
   { key: "agreements", label: "Agreements", icon: "Signature", match: ["agreements"] },
   { key: "invoices", label: "Invoices", icon: "Receipt", match: ["invoices"] },

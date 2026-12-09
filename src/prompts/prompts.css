@@ -1,0 +1,72 @@
+/* Suggested messages, waitlist, KPIs (round 8 Dec). Uses the theme tokens in tokens.css. */
+.sm-intro { margin: 0 0 12px; max-width: 72ch; }
+.sm-overdue { color: var(--color-warning-hover); font-weight: var(--fw-semibold); font-size: var(--text-14); }
+.sm-kinds { margin: 0 0 12px; flex-wrap: wrap; }
+
+.sm-list { list-style: none; margin: 0; padding: 0; }
+.sm-item {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 8px 16px; align-items: center;
+  padding: 12px 16px; border-bottom: 1px solid var(--grey-200);
+}
+.sm-item:last-child { border-bottom: 0; }
+.sm-item.is-overdue { box-shadow: inset 3px 0 0 var(--color-warning); }
+.sm-main { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.sm-main b small, .sm-kind small { font-weight: var(--fw-regular); color: var(--color-text-secondary); }
+.sm-kind { font-size: var(--text-12); text-transform: uppercase; letter-spacing: .03em; color: var(--color-text-secondary); }
+.sm-title { color: var(--color-text-secondary); font-size: var(--text-14); }
+.sm-meta { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; font-size: var(--text-12); text-align: right; }
+.sm-channel { padding: 1px 8px; border-radius: 999px; background: var(--color-info-bg); color: var(--color-info-hover); }
+.sm-channel.ch-whatsapp { background: var(--color-success-bg); color: var(--color-success-hover); }
+.sm-due { color: var(--color-text-secondary); }
+.sm-due.is-overdue { color: var(--color-warning-hover); font-weight: var(--fw-semibold); }
+.sm-actions { display: flex; gap: 8px; }
+@media (max-width: 720px) {
+  .sm-item { grid-template-columns: 1fr; }
+  .sm-meta { align-items: flex-start; text-align: left; flex-direction: row; gap: 8px; }
+}
+
+.sm-modal { width: min(720px, calc(100vw - 32px)); }
+.sm-why { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border-radius: 8px; background: var(--grey-50); }
+.sm-why span, .sm-why small { color: var(--color-text-secondary); }
+.sm-review textarea.sm-html { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: var(--text-12); }
+
+.sm-rules { padding: 16px; margin-bottom: 16px; }
+.sm-rules-head { display: flex; justify-content: space-between; gap: 16px; align-items: flex-start; flex-wrap: wrap; }
+.sm-rules-head h3 { margin: 0 0 4px; }
+.sm-rules-table td { vertical-align: top; }
+.sm-rules-table select { max-width: 220px; }
+.sm-rule-desc { display: block; color: var(--color-text-secondary); font-weight: var(--fw-regular); max-width: 40ch; }
+.sm-settings { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: flex-end; }
+.sm-settings label { display: flex; flex-direction: column; font-size: var(--text-12); color: var(--color-text-secondary); }
+.sm-settings input { width: auto; min-width: 0; }
+.sm-plan-pick { display: flex; flex-wrap: wrap; gap: 6px 16px; border: 1px solid var(--grey-200); border-radius: 8px; padding: 8px 12px; }
+.sm-plan-pick label { display: flex; gap: 6px; align-items: center; }
+
+/* Dashboard card */
+.sm-dash { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 14px 16px; margin-bottom: 16px; flex-wrap: wrap; }
+.sm-dash b { font-size: var(--text-16); }
+.sm-dash .sm-dash-kinds { display: flex; flex-wrap: wrap; gap: 6px; }
+
+/* Waitlist */
+.wl-filters { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 12px; }
+.wl-status-waiting { color: var(--color-info-hover); }
+.wl-status-offered { color: var(--color-warning-hover); }
+.wl-status-joined { color: var(--color-success-hover); }
+
+/* KPIs */
+.kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; margin-bottom: 16px; }
+.kpi-card { padding: 14px 16px; display: flex; flex-direction: column; gap: 4px; }
+.kpi-card > span { color: var(--color-text-secondary); font-size: var(--text-12); text-transform: uppercase; letter-spacing: .03em; }
+.kpi-card > b { font-size: var(--text-24); line-height: var(--lh-24); }
+.kpi-card small { color: var(--color-text-secondary); }
+.kpi-tables { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 12px; margin-bottom: 16px; }
+.kpi-tables .panel { padding: 14px 16px; overflow-x: auto; }
+.kpi-tables h4 { margin: 0 0 8px; }
+.kpi-note { color: var(--color-text-secondary); font-size: var(--text-12); }
+.sm-pick-list { list-style: none; margin: 4px 0 0; padding: 4px 0; border: 1px solid var(--grey-200); border-radius: 8px; max-height: 220px; overflow-y: auto; }
+.sm-pick-list li { padding: 4px 10px; }
+.bnrb-hold { margin-top: 12px; }
+.rb-actions { display: flex; flex-direction: column; gap: 6px; margin: 8px 0 4px; }
+.sm-preview { margin: 0 0 12px; padding-left: 18px; font-size: var(--text-14); }
+.sm-global { margin: 8px 0 12px; gap: 8px 24px; }
+.sm-global .sm-inline { flex-direction: row; gap: 6px; align-items: center; color: var(--color-text); font-size: var(--text-14); }

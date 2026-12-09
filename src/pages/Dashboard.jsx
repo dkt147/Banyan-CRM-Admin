@@ -4,6 +4,7 @@ import Icon from "../components/Icon";
 import { useAuth } from "../auth/AuthContext";
 import { longDate } from "../utils/dates";
 import BirthdaysPanel from "../components/BirthdaysPanel";
+import PromptsDashboardCard from "../prompts/PromptsDashboardCard";
 
 const TAB_OPTIONS = ["Overview", "Occupancy", "Revenue", "Sources"];
 const SOURCE_COLORS = ["#0a7d5a", "#2f9e78", "#d97706", "#a7dcc6", "#8a919c"];
@@ -567,6 +568,8 @@ export default function Dashboard() {
           </button>
         </div>
       )}
+
+      <PromptsDashboardCard />
 
       <div className="dashboard-metrics">
         <button

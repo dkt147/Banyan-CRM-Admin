@@ -118,6 +118,8 @@ function BookingDialog({ config: C, initial, onClose, onBooked }) {
   // 3 Dec: two pools. person = the contact's own hours; company = their company's.
   const [credit, setCredit] = useState(null);        // null | { loading } | { person, company, error }
   const [payWith, setPayWith] = useState("card");    // card | credits:contact | credits:company
+  // Manual hold (8 Dec): Jojo keeps the slot for X hours without payment. Never the Library.
+  const [hold, setHold] = useState({ on: false, hours: 24 });
   const pickedCompanyId = picked && (typeof picked.companyId === "object" ? picked.companyId?._id : picked.companyId);
   // "December 2026" rather than "2026-12" (retest 2 Dec).
   const creditMonth = date ? date.slice(0, 7) : "";
@@ -214,6 +216,22 @@ function BookingDialog({ config: C, initial, onClose, onBooked }) {
   async function submit() {
     const d = details, bad = [];
     let msg = "";
+    if (hold.on) {
+      if (room === "library") { setFormError("The Library can't be held from the CRM."); return; }
+      setSubmitting(true); setFormError("");
+      try {
+        const res = await request("/room-bookings/hold", {
+          method: "POST",
+          body: { room, date, start: sel.start, hours, holdHours: Number(hold.hours), contactId: picked?._id || undefined, notes: d.notes.trim().slice(0, notesRoom) },
+        });
+        setResult({ kind: "hold", data: res.data || {}, note: `${roomLabel(r)}, ${longDate(date)}, ${hl(sel.start)}–${hl(sel.end)}` });
+        onBooked?.(res.data?.booking);
+      } catch (e) {
+        if (e.status === 409) { cache.current = {}; setSel(null); setError(e.message); setStep(1); setReload((n) => n + 1); }
+        else setFormError(e.status === 404 || e.status === 501 ? "Holding a room needs the latest server and website update. Not available yet." : e.message);
+      } finally { setSubmitting(false); }
+      return;
+    }
     if (!d.first_name.trim()) { bad.push("first_name"); msg = msg || "Please enter your first name."; }
     if (!d.last_name.trim()) { bad.push("last_name"); msg = msg || "Please enter your last name."; }
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(d.email.trim())) { bad.push("email"); msg = msg || "Please enter a valid email address."; }
@@ -355,9 +373,9 @@ function BookingDialog({ config: C, initial, onClose, onBooked }) {
     return (
       <Shell title="Your details" step={2} onClose={requestClose} footer={<>
         <button type="button" className="bnrb-btn bnrb-btn-ghost bnrb-back" onClick={() => setStep(1)}>Back</button>
-        <div className="bnrb-summary"><span>Total</span><span className="bnrb-total">{payWith.startsWith("credits") ? `${hours} credit${hours === 1 ? "" : "s"}` : money(r.price * hours)}</span></div>
+        <div className="bnrb-summary"><span>{hold.on ? "Hold" : "Total"}</span><span className="bnrb-total">{hold.on ? `${hold.hours} h, no payment` : payWith.startsWith("credits") ? `${hours} credit${hours === 1 ? "" : "s"}` : money(r.price * hours)}</span></div>
         <button type="button" className="bnrb-btn bnrb-pay" onClick={submit} disabled={submitting}>
-          {submitting ? <><i className="bnrb-spin" aria-hidden="true" /> {payWith.startsWith("credits") ? "Booking…" : "Creating the payment link…"}</> : payWith.startsWith("credits") ? "Book with credits" : "Create payment link"}
+          {submitting ? <><i className="bnrb-spin" aria-hidden="true" /> {hold.on ? "Holding…" : payWith.startsWith("credits") ? "Booking…" : "Creating the payment link…"}</> : hold.on ? "Hold the room" : payWith.startsWith("credits") ? "Book with credits" : "Create payment link"}
         </button>
       </>}>
         <div className="bnrb-recap">
@@ -400,6 +418,20 @@ function BookingDialog({ config: C, initial, onClose, onBooked }) {
             </fieldset>
           );
         })()}
+        {room !== "library" && (
+          <fieldset className="bnrb-pay-with bnrb-hold">
+            <legend>Hold instead</legend>
+            <label><input type="checkbox" checked={hold.on} onChange={(e) => { setHold((h) => ({ ...h, on: e.target.checked })); setFormError(""); }} /> Hold this slot without payment (e.g. while the customer decides)</label>
+            {hold.on && <>
+              <label>Release automatically after{" "}
+                <select value={hold.hours} onChange={(e) => setHold((h) => ({ ...h, hours: Number(e.target.value) }))}>
+                  {[2, 4, 8, 24, 48, 72].map((n) => <option key={n} value={n}>{n} hours</option>)}
+                </select>
+              </label>
+              <p className="bnrb-muted">Nobody else can book it until then. Nothing is sent to the customer. To confirm, release the hold in Bookings and book it normally.</p>
+            </>}
+          </fieldset>
+        )}
         <form className="bnrb-form" noValidate onSubmit={(e) => { e.preventDefault(); submit(); }}>
           <Field name="first_name" label="First name" type="text" details={details} onChange={setField} invalid={invalid} autoFocus />
           <Field name="last_name" label="Last name" type="text" details={details} onChange={setField} invalid={invalid} />
@@ -547,7 +579,7 @@ function ContactPicker({ onPick }) {
 
 function ResultView({ result, checkout, syncState, onClose, onAgain }) {
   const { kind, data: b } = result;
-  const title = kind === "success" || kind === "credits" ? "Booking confirmed" : kind === "released" ? "Booking not completed" : "Your booking";
+  const title = kind === "success" || kind === "credits" ? "Booking confirmed" : kind === "hold" ? "Room held" : kind === "released" ? "Booking not completed" : "Your booking";
   const footer = kind === "released"
     ? <button type="button" className="bnrb-btn bnrb-again" onClick={onAgain}>Choose another time</button>
     : <button type="button" className="bnrb-btn bnrb-done" onClick={onClose}>Done</button>;
@@ -581,6 +613,17 @@ function ResultView({ result, checkout, syncState, onClose, onAgain }) {
             {b?.booking?.ref && <><dt>Reference</dt><dd>{b.booking.ref}</dd></>}
             {b?.holder?.name && <><dt>Paid from</dt><dd>{b.holder.type === "contact" ? `${b.holder.name}'s own hours` : `${b.holder.name}'s hours`}</dd></>}
             {b?.credits && <><dt>Credits left</dt><dd>{b.credits.remaining} h in {b.credits.month}</dd></>}
+          </dl>
+        </div>
+      )}
+      {kind === "hold" && (
+        <div className="bnrb-result">
+          <div className="bnrb-check" aria-hidden="true">&#10003;</div>
+          <h3>Room held</h3>
+          <p>{result.note}. No payment was taken and nothing was sent to the customer.</p>
+          <dl className="bnrb-dl">
+            {(b?.ref || b?.booking?.ref) && <><dt>Reference</dt><dd>{b.ref || b.booking.ref}</dd></>}
+            {b?.holdExpiresAt && <><dt>Released at</dt><dd>{new Date(b.holdExpiresAt).toLocaleString("en-GB", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Asia/Hong_Kong" })}</dd></>}
           </dl>
         </div>
       )}

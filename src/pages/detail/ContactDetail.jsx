@@ -17,6 +17,8 @@ import { useTagCatalogue } from "../../utils/contactTags";
 import WhatsAppSendModal from "../../components/WhatsAppSendModal";
 import MembershipModal from "../../components/MembershipModal";
 import { CreditsCard } from "../../components/CompanyCredits";
+import { LogTourModal, useMailPrompt } from "../../prompts/ContactPromptActions";
+import { WaitlistModal } from "../Waitlist";
 
 const isBirthdayToday = (b) => {
   const m = /(\d{2})-(\d{2})$/.exec(String(b || ""));
@@ -29,6 +31,8 @@ const isBirthdayToday = (b) => {
 export const CONTACT_TAGS = SEGMENT_TAGS;
 export { tagLabel };
 const LANGUAGES = [["en", "English"], ["zh", "Chinese"], ["es", "Spanish"]];
+// How they like to be contacted (8 Dec): suggested messages default to this channel.
+const CHANNELS = [["", "Not set"], ["email", "Email"], ["whatsapp", "WhatsApp"]];
 
 export default function ContactDetail() {
   const { id } = useParams();
@@ -44,6 +48,10 @@ export default function ContactDetail() {
   const [newDeal, setNewDeal] = useState(false);
   const [whatsApp, setWhatsApp] = useState(false);
   const [addMembership, setAddMembership] = useState(false);
+  const [tour, setTour] = useState(false);
+  const [waitlist, setWaitlist] = useState(false);
+  const [info, setInfo] = useState("");
+  const mail = useMailPrompt(contact || {}, (msg) => setInfo(msg));
   const contactCompanyId = contact?.companyId && typeof contact.companyId === "object" ? contact.companyId._id : contact?.companyId || "";
   const memberships = useMemberships("contact", id, contactCompanyId);
   useTagCatalogue();
@@ -61,7 +69,7 @@ export default function ContactDetail() {
     if ("birthday" in body) body.birthday = parseBirthday(body.birthday);   // throws a readable error
     if ("companyId" in body && !body.companyId) body.companyId = null;
     // The API accepts null (not "") to clear optional fields.
-    for (const key of ["email", "phone", "whatsapp", "jobTitle", "source", "notes"])
+    for (const key of ["email", "phone", "whatsapp", "jobTitle", "source", "notes", "preferredChannel"])
       if (key in body && !String(body[key]).trim()) body[key] = null;
     const response = await request(`/contacts/${id}`, { method: "PATCH", body });
     setContact((prev) => ({ ...response.data, ownerId: prev?.ownerId }));
@@ -82,6 +90,8 @@ export default function ContactDetail() {
   const name = contact ? [contact.firstName, contact.lastName].filter(Boolean).join(" ") : "";
   const company = contact?.companyId && typeof contact.companyId === "object" ? contact.companyId : null;
   const liveMembership = memberships.items.find((m) => m.status === "active" || m.status === "trial");
+  // Mail and parcel buttons for Virtual Office members (their own or their company's membership).
+  const isVirtualOffice = memberships.items.some((m) => (m.status === "active" || m.status === "trial") && /virtuals*office/i.test(`${planName(m)} ${m.planId?.type || ""}`));
 
   return (
     <DetailLayout
@@ -98,12 +108,20 @@ export default function ContactDetail() {
       actions={canWrite && contact && <>
         {!contact.isArchived && <button type="button" className="btn primary" onClick={() => setNewDeal(true)}>New deal</button>}
         {(contact.whatsapp || contact.phone) && <button type="button" className="btn ghost" onClick={() => setWhatsApp(true)}>WhatsApp</button>}
+        {isVirtualOffice && <>
+          <button type="button" className="btn ghost" disabled={!!mail.busy} onClick={() => mail.start("vo_mail")}>{mail.busy === "vo_mail" ? "Preparing…" : "Mail received"}</button>
+          <button type="button" className="btn ghost" disabled={!!mail.busy} onClick={() => mail.start("vo_parcel")}>{mail.busy === "vo_parcel" ? "Preparing…" : "Parcel received"}</button>
+        </>}
+        {!contact.isArchived && <button type="button" className="btn ghost" onClick={() => setTour(true)}>Log a tour</button>}
+        {!contact.isArchived && <button type="button" className="btn ghost" onClick={() => setWaitlist(true)}>Add to waitlist</button>}
         <button type="button" className="btn ghost" onClick={() => setNewCompany(true)}>New company</button>
         {!contact.isArchived && <button type="button" className="btn ghost" onClick={archive}>Archive</button>}
         <button type="button" className="btn ghost" onClick={remove}>Delete</button>
       </>}
     >
       {actionError && <div className="notice error"><b>Contacts</b><span>{actionError}</span></div>}
+      {mail.error && <div className="notice error"><b>Message</b><span>{mail.error}</span></div>}
+      {info && <div className="notice"><b>Done</b><span>{info}</span></div>}
       {contact && <>
         <FieldGrid
           canEdit={canWrite}
@@ -114,6 +132,10 @@ export default function ContactDetail() {
             { key: "email", label: "Email", type: "email", value: contact.email, display: contact.email ? <a href={`mailto:${contact.email}`}>{contact.email}</a> : "—" },
             { key: "phone", label: "Phone", value: contact.phone },
             { key: "whatsapp", label: "WhatsApp", value: contact.whatsapp },
+            {
+              key: "preferredChannel", label: "Preferred contact", type: "select", value: contact.preferredChannel || "", options: CHANNELS,
+              display: (CHANNELS.find(([v]) => v === (contact.preferredChannel || "")) || [])[1] || "Not set",
+            },
             { key: "jobTitle", label: "Job title", value: contact.jobTitle },
             {
               key: "companyId", label: "Company", type: "select", value: company?._id || "",
@@ -150,6 +172,9 @@ export default function ContactDetail() {
       {newDeal && <NewDealModal contact={contact} onClose={() => setNewDeal(false)} onCreated={(d) => { setNewDeal(false); navigate(recordHref.deal(d._id)); }} />}
       {addMembership && <MembershipModal contact={contact} onClose={() => setAddMembership(false)} onCreated={() => { setAddMembership(false); memberships.reload(); load(); }} />}
       {whatsApp && <WhatsAppSendModal contact={contact} onClose={() => setWhatsApp(false)} />}
+      {mail.modal}
+      {tour && <LogTourModal contact={contact} onClose={() => setTour(false)} onSaved={(msg) => { setTour(false); setInfo(msg); }} />}
+      {waitlist && <WaitlistModal contact={contact} onClose={() => setWaitlist(false)} onSaved={() => { setWaitlist(false); setInfo("Added to the waitlist."); }} />}
       {newCompany && <NewCompanyModal
         onClose={() => setNewCompany(false)}
         onCreated={async (co) => { await save({ companyId: co._id }); setNewCompany(false); await load(); }} />}

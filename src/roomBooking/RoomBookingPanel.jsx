@@ -69,6 +69,18 @@ export default function RoomBookingPanel({ bookingRef, onClose, onChanged }) {
       setCancel((c) => ({ ...c, busy: false, error: e.message || "Could not cancel the booking." }));
     }
   }
+  // Manual holds (8 Dec): POST /room-bookings/:ref/release frees the slot now.
+  const [releasing, setReleasing] = useState("");
+  async function releaseHold() {
+    if (!window.confirm("Release this hold? The slot becomes free for anyone to book.")) return;
+    setReleasing("busy");
+    try {
+      await request(`/room-bookings/${encodeURIComponent(bookingRef)}/release`, { method: "POST" });
+      const fresh = await request(`/room-bookings/${encodeURIComponent(bookingRef)}`).catch(() => null);
+      if (fresh?.data) setRow(fresh.data); else setRow((x) => ({ ...x, status: "expired", statusLabel: "Released" }));
+      setReleasing(""); onChanged?.();
+    } catch (e) { setReleasing(e.message || "Could not release the hold."); }
+  }
   async function retryCalendar() {
     setRetrying(true);
     try {
@@ -115,7 +127,7 @@ export default function RoomBookingPanel({ bookingRef, onClose, onChanged }) {
               <dt>Room</dt><dd>{row.roomName}</dd>
               <dt>Date</dt><dd>{row.dateLabel}</dd>
               <dt>Time</dt><dd>{row.startTime}–{row.endTime} ({row.hours}h)</dd>
-              {row.status === "pending" && row.holdExpiresAt && <><dt>Hold ends</dt><dd>{fmt(row.holdExpiresAt)}</dd></>}
+              {(row.status === "pending" || row.status === "held") && row.holdExpiresAt && <><dt>Hold ends</dt><dd>{fmt(row.holdExpiresAt)}</dd></>}
               <dt>Source</dt><dd>{partner ? "Partner (calendar) · blocked from the room's Google Calendar" : channelText(row)}</dd>
               {row.status === "cancelled" && (row.cancelledAt || row.cancelledBy || row.cancelReason) && <>
                 <dt>Cancelled</dt><dd>{fmt(row.cancelledAt)}{row.cancelledBy ? ` by ${row.cancelledBy}` : ""}</dd>
@@ -125,6 +137,12 @@ export default function RoomBookingPanel({ bookingRef, onClose, onChanged }) {
               <dt>Last synced</dt><dd>{fmt(row.syncedAt)}</dd>
             </dl>
 
+            {row.status === "held" && canWrite && (
+              <div className="rb-actions">
+                <button type="button" className="btn ghost" disabled={releasing === "busy"} onClick={releaseHold}>{releasing === "busy" ? "Releasing…" : "Release hold"}</button>
+                {releasing && releasing !== "busy" && <p className="rb-error">{releasing}</p>}
+              </div>
+            )}
             <h3 className="rb-section">Google Calendar</h3>
             {partner ? <p className="rb-muted">This block comes from your partner's meeting "{partnerTitle(row)}", which is already in the room calendar. It is removed automatically when that meeting is moved or deleted.</p>
               : !gcal ? <p className="rb-muted">Not in Google Calendar (no calendar is set for this room, the booking predates the setting, or it isn't paid).</p>
