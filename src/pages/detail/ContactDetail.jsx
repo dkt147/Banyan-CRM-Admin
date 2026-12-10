@@ -122,7 +122,7 @@ export default function ContactDetail() {
     >
       {actionError && <div className="notice error"><b>Contacts</b><span>{actionError}</span></div>}
       {mail.error && <div className="notice error"><b>Message</b><span>{mail.error}</span></div>}
-      {info && <div className="notice"><b>Done</b><span>{info}</span></div>}
+      {info && <div className="notice green"><b>Done</b><span>{info}</span></div>}
       {contact && <>
         <FieldGrid
           canEdit={canWrite}

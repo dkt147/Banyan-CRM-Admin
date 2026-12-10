@@ -27,6 +27,7 @@ const TEMPLATE = [
   ["Ada", "Chan", "ada@example.com", "+852 9123 4567", "Example Ltd", "Hot desk", "01/12/2026", "", "2500", "1", ""],
 ];
 const norm = (h) => String(h || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+const count = (n, one, many) => `${Number(n) || 0} ${Number(n) === 1 ? one : many}`;
 const STATUS_LABEL = { create: "New", update: "Matched", skip: "Skipped", error: "Problem" };
 
 function autoMap(headers) {
@@ -112,7 +113,7 @@ export default function MemberImport({ onClose, onDone }) {
     } finally { setBusy(""); }
   }
 
-  const results = (check?.results || []).filter((x) => x.status !== "create" && x.status !== "update");
+  const results = [...(check?.results || [])].sort((a, b) => a.row - b.row);
   const summary = (done || check)?.summary || {};
   const willImport = Number(summary.membershipsCreated || 0) + Number(summary.contactsCreated || 0);
 
@@ -122,13 +123,13 @@ export default function MemberImport({ onClose, onDone }) {
         <button type="button" className="btn ghost" onClick={onClose}>Cancel</button>
         {file && !check && <button type="button" className="btn primary" disabled={!!busy || !mappedOk} onClick={() => send(true)}>{busy === "check" ? "Checking…" : "Check rows"}</button>}
         {check && <button type="button" className="btn ghost" disabled={!!busy} onClick={() => setCheck(null)}>Back</button>}
-        {check && <button type="button" className="btn primary" disabled={!!busy || !willImport} onClick={() => send(false)}>{busy === "import" ? "Importing…" : "Import now"}</button>}
+        {check && willImport > 0 && <button type="button" className="btn primary" disabled={!!busy} onClick={() => send(false)}>{busy === "import" ? "Importing…" : "Import now"}</button>}
       </>}>
       {error && <div className="notice error"><b>Import</b><span>{error}</span></div>}
 
       {done ? (
-        <div className="notice"><b>Imported</b><span>
-          {summary.contactsCreated || 0} new contacts, {summary.contactsMatched || 0} existing contacts matched, {summary.companiesCreated || 0} new companies, {summary.membershipsCreated || 0} memberships added{summary.skipped ? `, ${summary.skipped} skipped` : ""}{summary.errors ? `, ${summary.errors} with problems` : ""}. No emails were sent.
+        <div className="notice green"><b>Imported</b><span>
+          {count(summary.contactsCreated, "new contact", "new contacts")}, {count(summary.contactsMatched, "existing contact", "existing contacts")} matched, {count(summary.companiesCreated, "new company", "new companies")}, {count(summary.membershipsCreated, "membership", "memberships")} added{summary.skipped ? `, ${summary.skipped} skipped` : ""}{summary.errors ? `, ${count(summary.errors, "row", "rows")} with problems` : ""}. No emails were sent.
         </span></div>
       ) : !file ? (
         <div className="im-start">
@@ -180,9 +181,9 @@ export default function MemberImport({ onClose, onDone }) {
         </>
       ) : (
         <>
-          <div className="notice"><b>Check</b><span>
-            Ready to import: {summary.contactsCreated || 0} new contacts, {summary.contactsMatched || 0} existing contacts matched, {summary.companiesCreated || 0} new companies, {summary.membershipsCreated || 0} memberships.
-            {summary.skipped ? ` ${summary.skipped} rows will be skipped.` : ""}{summary.errors ? ` ${summary.errors} rows have problems and won't be imported.` : ""} Nothing has been saved yet.
+          <div className="notice green"><b>Check</b><span>
+            Ready to import: {count(summary.contactsCreated, "new contact", "new contacts")}, {count(summary.contactsMatched, "existing contact", "existing contacts")} matched, {count(summary.companiesCreated, "new company", "new companies")}, {count(summary.membershipsCreated, "membership", "memberships")}.
+            {summary.skipped ? ` ${count(summary.skipped, "row", "rows")} will be skipped.` : ""}{summary.errors ? ` ${count(summary.errors, "row has", "rows have")} problems and won't be imported.` : ""} Nothing has been saved yet.
           </span></div>
           {results.length > 0 && (
             <div className="lk-table-wrap im-preview">

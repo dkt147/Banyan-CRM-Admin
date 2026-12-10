@@ -43,7 +43,7 @@ export default function EmailCopySettings() {
     <section className="panel workspace-panel">
       <SectionTitle title="Copy of customer emails" note="Keep the team in the loop on what customers receive" />
       {state.missing ? <div className="notice"><b>Email copy</b><span>This needs the latest server update (round 9 Dec).</span></div> : <>
-        {msg.text && <div className={`notice${msg.error ? " error" : ""}`}><b>Email copy</b><span>{msg.text}</span></div>}
+        {msg.text && <div className={`notice ${msg.error ? "error" : "green"}`}><b>Email copy</b><span>{msg.text}</span></div>}
         <fieldset className="ec-fields" disabled={!isAdmin}>
           <label className="ec-inline"><input type="checkbox" checked={!!form.enabled} onChange={(e) => set({ enabled: e.target.checked })} /> Send a copy of automatic customer emails</label>
           <div className="form-grid">

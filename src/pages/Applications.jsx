@@ -46,7 +46,7 @@ export default function Applications() {
     <Page title="Virtual Office applications" kicker="Website sign-ups">
       {state.missing ? <div className="notice"><b>Applications</b><span>This needs the latest server update (round 9 Dec).</span></div> : <>
         <p className="lk-muted sm-intro">Virtual Office sign-ups from the website, with their documents. Check the documents, then approve (this creates the membership) or ask for what's missing.</p>
-        {notice && <div className="notice"><b>Applications</b><span>{notice}</span></div>}
+        {notice && <div className="notice green"><b>Applications</b><span>{notice}</span></div>}
         <div className="wl-filters">
           <select aria-label="Status" value={status} onChange={(e) => setStatus(e.target.value)}>
             <option value="open">To do (new, in review, waiting)</option>
@@ -110,13 +110,17 @@ function ApplicationModal({ id, onClose, onChanged }) {
     }).catch(() => setPlans([]));
   }, [mode, plans.length, request, app]);
 
+  // Opens the short-lived link in a new tab. If the browser blocks the tab, show the link here
+  // instead of leaving the CRM (report 10 Dec, F6).
+  const [docLink, setDocLink] = useState(null);
   async function openDoc(doc) {
-    setError("");
+    setError(""); setDocLink(null);
     const w = window.open("about:blank", "_blank");
     try {
       const r = await request(`/documents/${doc._id}/download`);
       if (!r.data?.url) throw new Error("The server did not return a link.");
-      if (w) w.location.href = r.data.url; else window.location.href = r.data.url;
+      if (w && !w.closed) { w.opener = null; w.location.href = r.data.url; }
+      else setDocLink({ url: r.data.url, label: DOC_KIND[doc.kind] || doc.name || "document" });
     } catch (e) { if (w) w.close(); setError(e.message || "Could not open the document."); }
   }
 
@@ -194,6 +198,7 @@ function ApplicationModal({ id, onClose, onChanged }) {
               ))}
             </ul>
           ) : <p className="lk-muted">No documents uploaded.</p>}
+          {docLink && <div className="notice green"><b>Document</b><span>Your browser blocked the new tab. <a href={docLink.url} target="_blank" rel="noopener noreferrer">Open {docLink.label}</a> (link valid for 10 minutes).</span></div>}
           <p className="lk-muted ap-privacy">Documents are private. Each open is logged; don't download copies to personal devices.</p>
           {canWrite && !closed && <label>Internal notes<textarea rows={2} maxLength={1000} value={notes} onChange={(e) => setNotes(e.target.value)} /></label>}
         </>

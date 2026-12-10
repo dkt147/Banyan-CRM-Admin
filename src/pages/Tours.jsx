@@ -54,7 +54,7 @@ export default function Tours() {
     <Page title="Tours" kicker="Visits to the space">
       {state.missing ? <div className="notice"><b>Tours</b><span>This needs the latest server update (round 9 Dec).</span></div> : <>
         <p className="lk-muted sm-intro">Tour requests from the website, and tours logged on a contact page. Confirming a request, or marking a tour as done, adds a message to Suggested messages for you to review. Nothing is sent automatically.</p>
-        {notice && <div className="notice"><b>Tours</b><span>{notice}</span></div>}
+        {notice && <div className="notice green"><b>Tours</b><span>{notice}</span></div>}
         <div className="wl-filters">
           <div className="av-seg" role="tablist" aria-label="Tours">
             {VIEWS.map(([k, l]) => <button key={k} type="button" role="tab" aria-selected={view === k} className={view === k ? "active" : ""} onClick={() => setView(k)}>{l}</button>)}

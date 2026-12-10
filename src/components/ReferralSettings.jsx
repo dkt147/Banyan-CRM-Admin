@@ -36,7 +36,7 @@ export default function ReferralSettings() {
     <section className="panel workspace-panel">
       <SectionTitle title="Referral links" note="Each contact can have a personal link (on their contact page)" />
       {state.missing ? <div className="notice"><b>Referrals</b><span>This needs the latest server update (round 9 Dec).</span></div> : <>
-        {msg.text && <div className={`notice${msg.error ? " error" : ""}`}><b>Referrals</b><span>{msg.text}</span></div>}
+        {msg.text && <div className={`notice ${msg.error ? "error" : "green"}`}><b>Referrals</b><span>{msg.text}</span></div>}
         <div className="form-grid">
           <label>Discount on the first day pass (%)
             <input type="number" min={0} max={100} step={1} value={pct} disabled={!isAdmin} onChange={(e) => setPct(e.target.value)} />

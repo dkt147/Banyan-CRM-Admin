@@ -19,6 +19,9 @@ export const KINDS = {
   membership_ended: { label: "Alumni offer", group: "Memberships" },
   waitlist_match: { label: "Space available (waitlist)", group: "Memberships" },
   promotion: { label: "Promotion", group: "Memberships" },
+  tour_confirmation: { label: "Tour confirmation", group: "Tours" },
+  vo_welcome: { label: "Virtual Office welcome", group: "Virtual Office" },
+  vo_documents_needed: { label: "Virtual Office: documents needed", group: "Virtual Office" },
 };
 export const kindLabel = (k) => KINDS[k]?.label || String(k || "").replace(/_/g, " ");
 

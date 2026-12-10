@@ -65,7 +65,7 @@ export default function XeroSettingsCard() {
         {isAdmin && <button type="button" className="btn ghost" onClick={() => { setCodes({ ...SUGGESTED_CODES }); setFallback(SUGGESTED_CODES.other); }}>Use Banyan's codes</button>}
       </div>
       {state.error && <div className="notice error"><b>Xero</b><span>{state.error}</span></div>}
-      {notice && <div className="notice"><b>Xero</b><span>{notice}</span></div>}
+      {notice && <div className="notice green"><b>Xero</b><span>{notice}</span></div>}
       {unknown.length > 0 && <div className="notice error"><b>Check</b><span>These codes aren't active sales accounts in Xero: {unknown.join(", ")}.</span></div>}
       {accounts.length > 0 && <datalist id="xr-accounts">{accounts.map((a) => <option key={a.code} value={a.code}>{`${a.code} ${a.name}`}</option>)}</datalist>}
       <table className="lk-table xr-table">

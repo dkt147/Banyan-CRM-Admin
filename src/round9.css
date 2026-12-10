@@ -28,3 +28,7 @@
 .rf-link input { flex: 1; min-width: 0; font-family: ui-monospace, Menlo, Consolas, monospace; font-size: var(--text-12); }
 .rf-list { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
 @media (max-width: 720px) { .rf-link { flex-direction: column; align-items: stretch; } }
+
+/* Row action links (Tours, Waitlist, Applications): report 10 Dec nit, they ran together. */
+.lk-row-actions { white-space: nowrap; }
+.lk-row-actions > * + * { margin-left: 12px; }

@@ -79,7 +79,7 @@ export default function Waitlist() {
         <div className="notice"><b>Waitlist</b><span>This needs the latest server update (round 8 Dec).</span></div>
       ) : <>
         <p className="lk-muted sm-intro">People waiting for an office or desk, first come first served. When a space frees up, filter by the team size it fits and add a "space available" message for them to Suggested messages.</p>
-        {notice && <div className="notice"><b>Waitlist</b><span>{notice}</span></div>}
+        {notice && <div className="notice green"><b>Waitlist</b><span>{notice}</span></div>}
         <div className="wl-filters">
           <div className="av-seg" role="tablist" aria-label="Product">
             {PRODUCTS.map(([k, l]) => <button key={k} type="button" role="tab" aria-selected={product === k} className={product === k ? "active" : ""} onClick={() => setProduct(k)}>{l}</button>)}
