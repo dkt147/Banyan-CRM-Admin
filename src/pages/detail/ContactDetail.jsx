@@ -19,6 +19,7 @@ import MembershipModal from "../../components/MembershipModal";
 import { CreditsCard } from "../../components/CompanyCredits";
 import { LogTourModal, useMailPrompt } from "../../prompts/ContactPromptActions";
 import { WaitlistModal } from "../Waitlist";
+import ReferralCard from "../../components/ReferralCard";
 
 const isBirthdayToday = (b) => {
   const m = /(\d{2})-(\d{2})$/.exec(String(b || ""));
@@ -91,7 +92,7 @@ export default function ContactDetail() {
   const company = contact?.companyId && typeof contact.companyId === "object" ? contact.companyId : null;
   const liveMembership = memberships.items.find((m) => m.status === "active" || m.status === "trial");
   // Mail and parcel buttons for Virtual Office members (their own or their company's membership).
-  const isVirtualOffice = memberships.items.some((m) => (m.status === "active" || m.status === "trial") && /virtuals*office/i.test(`${planName(m)} ${m.planId?.type || ""}`));
+  const isVirtualOffice = memberships.items.some((m) => (m.status === "active" || m.status === "trial") && /virtual[\s_]*office/i.test(`${planName(m)} ${m.planId?.type || ""}`));
 
   return (
     <DetailLayout
@@ -153,6 +154,7 @@ export default function ContactDetail() {
         <TagEditor tags={contact.tags || []} canEdit={canWrite} onChange={(tags) => save({ tags })} />
         <MembershipCard state={memberships} onAdd={canWrite && !contact.isArchived ? () => setAddMembership(true) : undefined} />
         <DayPassCard contact={contact} />
+        <ReferralCard contactId={id} canWrite={canWrite} />
         {/* Own meeting room credits (3 Dec): freelancers, and people with a "This person only" membership.
             Team members use their company's credits, shown on the company page. */}
         {(Number(contact.meetingRoomCreditHours) > 0 || !contactCompanyId) && (

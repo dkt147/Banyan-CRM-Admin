@@ -9,6 +9,7 @@ import XeroInvoiceSync from "../components/XeroInvoiceSync";
 
 import { useAuth } from "../auth/AuthContext";
 import { fromHkInput, toHkInput } from "../utils/hkTime";
+import { REVENUE_TYPES } from "../xero/revenue";
 
 
 
@@ -31,6 +32,7 @@ const EMPTY_FORM = {
   externalId: "",
 
   description: "",
+  revenueType: "",
 
 
 
@@ -529,6 +531,7 @@ export default function Invoices() {
       externalId: invoice.externalId || "",
 
       description: invoice.description || "",
+      revenueType: invoice.revenueType || "",
 
 
 
@@ -723,6 +726,7 @@ export default function Invoices() {
       externalId: form.externalId.trim() || undefined,
 
       description: form.description.trim(),
+      revenueType: form.revenueType || null,
 
 
 
@@ -1682,6 +1686,14 @@ export default function Invoices() {
 
 
             <label>
+              Xero account type
+              <select value={form.revenueType} onChange={(e) => updateField("revenueType", e.target.value)}>
+                <option value="">Automatic (from the membership or booking)</option>
+                {REVENUE_TYPES.map(([key, label]) => <option key={key} value={key}>{label}</option>)}
+              </select>
+            </label>
+
+            <label>
 
               Source
 

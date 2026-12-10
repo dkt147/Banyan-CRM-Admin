@@ -16,6 +16,8 @@ import Modal from "../components/Modal";
 
 import { useAuth } from "../auth/AuthContext";
 import { fromHkInput, toHkInput } from "../utils/hkTime";
+import MemberImport from "../imports/MemberImport";
+import { usePermissions } from "../utils/permissions";
 
 
 
@@ -597,6 +599,8 @@ export default function Membership() {
 
 
   const [tab, setTab] = useState("plans");
+  const [importing, setImporting] = useState(false);
+  const canImport = usePermissions().can("records.write");
 
 
 
@@ -2821,6 +2825,9 @@ export default function Membership() {
 
 
         <div className="page-actions">
+          {tab !== "plans" && canImport && (
+            <button type="button" className="btn ghost" onClick={() => setImporting(true)}>Import members</button>
+          )}
 
 
 
@@ -2888,7 +2895,8 @@ export default function Membership() {
 
 
 
-      {error && (
+      {importing && <MemberImport onClose={() => setImporting(false)} onDone={() => loadMemberships(1)} />}
+      {error && (
 
 
 

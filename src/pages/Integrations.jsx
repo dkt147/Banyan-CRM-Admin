@@ -4,6 +4,7 @@ import Badge from "../components/Badge";
 import Modal from "../components/Modal";
 import { useAuth } from "../auth/AuthContext";
 import FlodeskStatus from "../components/FlodeskStatus";
+import XeroSettingsCard from "../xero/XeroSettingsCard";
 import { EventbriteStatus, GmailDeliveryCheck, WhatsAppStatus } from "../components/IntegrationStatusCards";
 import { GOOGLE_POPUP_HINT, clearGoogleOAuthParams, listenForGoogleOAuth, openGoogleOAuth, readGoogleOAuthReturn } from "../utils/googleOAuth";
 const providers = [
@@ -162,6 +163,7 @@ export default function Integrations() {
       <WhatsAppStatus />
       <GmailDeliveryCheck />
       <EventbriteStatus />
+      <XeroSettingsCard />
       <section className="panel table-wrap">
         <table>
           <thead>

@@ -30,6 +30,8 @@ const PRIMARY_NAV = [
 const MORE_NAV = [
   { key: "inbox", label: "Inbox", icon: "Tray", match: ["inbox"] },
   { key: "pipelines", label: "Pipelines", icon: "Kanban", match: ["pipelines"] },
+  { key: "tours", label: "Tours", icon: "Footprints", match: ["tours"] },
+  { key: "applications", label: "VO applications", icon: "IdentificationCard", match: ["applications"] },
   { key: "waitlist", label: "Waitlist", icon: "Hourglass", match: ["waitlist"] },
   { key: "templates", label: "Templates", icon: "EnvelopeOpen", match: ["templates"] },
   { key: "agreements", label: "Agreements", icon: "Signature", match: ["agreements"] },

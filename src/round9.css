@@ -1,0 +1,30 @@
+/* Round 9 Dec: Xero accounts, email copy, member import, tours, VO applications, referrals. Theme tokens from tokens.css. */
+.xr-card { padding: 16px; margin-bottom: 16px; }
+.xr-head { display: flex; justify-content: space-between; gap: 16px; align-items: flex-start; flex-wrap: wrap; }
+.xr-head h3 { margin: 0 0 4px; }
+.xr-head p { margin: 0 0 12px; max-width: 72ch; }
+.xr-table td { vertical-align: top; }
+.xr-table input { width: 140px; }
+.xr-hint { display: block; font-weight: var(--fw-regular); }
+.xr-foot { margin: 12px 0; font-size: var(--text-12); }
+
+.ec-fields { border: 0; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
+.ec-inline { display: flex; gap: 8px; align-items: center; flex-direction: row; }
+.ec-inline input { width: auto; }
+
+.im-modal { width: min(920px, calc(100vw - 32px)); }
+.im-steps { margin: 8px 0 16px; padding-left: 20px; display: flex; flex-direction: column; gap: 4px; }
+.im-map { margin-bottom: 12px; }
+.im-preview { max-height: 320px; overflow: auto; border: 1px solid var(--grey-200); border-radius: 8px; margin-top: 8px; }
+.im-preview table { font-size: var(--text-12); }
+.im-bad td { background: var(--color-danger-bg); }
+
+.tr-sub { display: block; }
+
+.ap-docs { list-style: none; margin: 4px 0 8px; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.ap-privacy { font-size: var(--text-12); }
+
+.rf-link { display: flex; gap: 8px; align-items: center; }
+.rf-link input { flex: 1; min-width: 0; font-family: ui-monospace, Menlo, Consolas, monospace; font-size: var(--text-12); }
+.rf-list { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+@media (max-width: 720px) { .rf-link { flex-direction: column; align-items: stretch; } }
