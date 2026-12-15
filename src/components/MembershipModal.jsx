@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import Modal from "./Modal";
 import { useAuth } from "../auth/AuthContext";
+import { parseMoney, moneyInputProps } from "../utils/money";
 
 // Add a membership from a contact, company or won deal (27 Nov: production had no
 // memberships, so the contact page's membership card said "Not a member" for everyone).
@@ -79,7 +80,7 @@ export default function MembershipModal({ contact, company, deal, onClose, onCre
     if (form.planId === "new" && !form.newPlan.name.trim()) { setError("Give the new plan a name, e.g. Hot desk."); return; }
     if (!form.startAt) { setError("Choose the start date."); return; }
     if (form.renewalAt && form.renewalAt < form.startAt) { setError("The renewal date must be after the start date."); return; }
-    const monthly = form.monthlyValue === "" ? 0 : Number(form.monthlyValue);
+    const monthly = form.monthlyValue === "" ? 0 : parseMoney(form.monthlyValue);
     if (Number.isNaN(monthly) || monthly < 0) { setError("The monthly price must be a number."); return; }
     const seats = Number(form.seats) || 1;
     if (seats < 1 || seats > 500) { setError("Seats must be between 1 and 500."); return; }
@@ -90,7 +91,7 @@ export default function MembershipModal({ contact, company, deal, onClose, onCre
     try {
       let planId = form.planId;
       if (planId === "new") {
-        const price = Number(form.newPlan.price) || monthly || 0;
+        const price = (parseMoney(form.newPlan.price) || 0) || monthly || 0;
         const created = await request("/membership-plans", {
           method: "POST",
           body: { name: form.newPlan.name.trim(), type: form.newPlan.type, price, meetingRoomHours: Number(form.newPlan.hours) || hours || 0, currency: "HKD", billingInterval: "monthly", isActive: true, features: [] },
@@ -166,7 +167,7 @@ export default function MembershipModal({ contact, company, deal, onClose, onCre
                 {PLAN_TYPES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
               </select>
             </label>
-            <label>Standard price (HK$ / month)<input type="number" min="0" value={form.newPlan.price} onChange={(e) => set({ newPlan: { ...form.newPlan, price: e.target.value } })} /></label>
+            <label>Standard price (HK$ / month)<input {...moneyInputProps} value={form.newPlan.price} onChange={(e) => set({ newPlan: { ...form.newPlan, price: e.target.value } })} /></label>
             <label>Meeting room hours included / month<input type="number" min="0" step="0.5" value={form.newPlan.hours} onChange={(e) => set({ newPlan: { ...form.newPlan, hours: e.target.value }, meetingRoomHours: e.target.value })} /></label>
           </>
         )}
@@ -178,7 +179,7 @@ export default function MembershipModal({ contact, company, deal, onClose, onCre
         </label>
         <label>Start date<input type="date" value={form.startAt} onChange={(e) => set({ startAt: e.target.value, renewalAt: e.target.value ? addMonths(e.target.value, 1) : form.renewalAt })} /></label>
         <label>Next renewal<input type="date" value={form.renewalAt} min={form.startAt} onChange={(e) => set({ renewalAt: e.target.value })} /></label>
-        <label>This member pays (HK$ / month)<input type="number" min="0" value={form.monthlyValue} placeholder={plan?.price ? String(plan.price) : "0"} onChange={(e) => set({ monthlyValue: e.target.value })} /></label>
+        <label>This member pays (HK$ / month)<input {...moneyInputProps} value={form.monthlyValue} placeholder={plan?.price ? String(plan.price) : "0"} onChange={(e) => set({ monthlyValue: e.target.value })} /></label>
         <label>Seats (people covered)<input type="number" min="1" max="500" value={form.seats} onChange={(e) => set({ seats: e.target.value, ...(isOffice(plan) || (form.planId === "new" && form.newPlan.type === "private_office") ? { meetingRoomHours: String((Number(e.target.value) || 1) * OFFICE_HOURS_PER_DESK) } : {}) })} /></label>
         <label>Meeting room hours / month<input type="number" min="0" step="0.5" value={form.meetingRoomHours} placeholder="0" onChange={(e) => set({ meetingRoomHours: e.target.value })} /></label>
         <p className="lk-muted ms-span">The plan is what you sell (e.g. Hot desk, HK$2,500). "This member pays" is their actual price, the same unless they have a discount. Meeting room hours become {form.forCompany && teamCompanyName ? `${teamCompanyName}'s` : "this person's"} monthly credits.</p>

@@ -20,11 +20,12 @@ const FIELDS = [
   ["endDate", "End date", ["end date", "end", "to", "until", "expiry", "end of contract"]],
   ["price", "Monthly price (HK$)", ["price", "monthly price", "fee", "monthly fee", "rate", "amount"]],
   ["seats", "Seats", ["seats", "desks", "people", "pax"]],
+  ["meetingRoomHours", "Meeting room hours / month", ["meeting room hours", "meeting room credit", "meetng room credit", "meeting room credits", "credits", "hours"]],
   ["notes", "Notes", ["notes", "note", "comments", "remarks"]],
 ];
 const TEMPLATE = [
-  ["First name", "Last name", "Email", "Phone", "Company", "Plan", "Start date", "End date", "Monthly price", "Seats", "Notes"],
-  ["Ada", "Chan", "ada@example.com", "+852 9123 4567", "Example Ltd", "Hot desk", "01/12/2026", "", "2500", "1", ""],
+  ["First name", "Last name", "Email", "Phone", "Company", "Plan", "Start date", "End date", "Monthly price", "Seats", "Meeting room hours", "Notes"],
+  ["Ada", "Chan", "ada@example.com", "+852 9123 4567", "Example Ltd", "Hot Desk – Full time", "01/12/2026", "", "2500", "1", "", ""],
 ];
 const norm = (h) => String(h || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 const count = (n, one, many) => `${Number(n) || 0} ${Number(n) === 1 ? one : many}`;
@@ -84,7 +85,9 @@ export default function MemberImport({ onClose, onDone }) {
       const start = parseDate(get(r, "startDate")), end = parseDate(get(r, "endDate"));
       const price = get(r, "price").replace(/[^0-9.]/g, "");
       const seats = get(r, "seats");
+      const hours = get(r, "meetingRoomHours").trim();
       if (!firstName) problems.push("No name");
+      if (hours && !/^\d+(\.5)?$/.test(hours)) problems.push("Meeting room hours isn't a number (whole or .5)");
       if (!get(r, "email") && !get(r, "phone")) problems.push("No email or phone");
       if (!start.ok) problems.push(`Start date "${start.value}" not understood`);
       if (!end.ok) problems.push(`End date "${end.value}" not understood`);
@@ -94,7 +97,9 @@ export default function MemberImport({ onClose, onDone }) {
         data: {
           firstName, lastName, email: get(r, "email").toLowerCase(), phone: get(r, "phone"), company: get(r, "company"),
           plan: get(r, "plan"), startDate: start.ok ? start.value : "", endDate: end.ok ? end.value : "",
-          price: price ? Number(price) : undefined, seats: seats && /^\d+$/.test(seats) ? Number(seats) : undefined, notes: get(r, "notes"),
+          price: price ? Number(price) : undefined, seats: seats && /^\d+$/.test(seats) ? Number(seats) : undefined,
+          // 15 Dec: the members list gives each membership's monthly hours; blank = the plan's usual rule.
+          meetingRoomHours: hours && /^\d+(\.5)?$/.test(hours) ? Number(hours) : undefined, notes: get(r, "notes"),
         },
       };
     });

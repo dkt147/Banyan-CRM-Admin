@@ -5,6 +5,8 @@ import RecordNotes from "./RecordNotes";
 import RecordInvoices, { useRecordInvoices } from "./RecordInvoices";
 import RecordEvents, { useRecordEvents } from "./RecordEvents";
 import { recordHref } from "../utils/recordLinks";
+import { usePermissions } from "../utils/permissions";
+import NextTaskPrompt from "./NextTaskPrompt";
 
 // Contact, company and deal pages: activity, notes, emails, invoices… as tabs in the main
 // column, like HubSpot (client feedback 26 Nov), instead of small buttons on the right.
@@ -39,6 +41,8 @@ export default function RecordTabs({ type, id, related, legacyNotes, showLinks }
   const invoices = useRecordInvoices(type, id);
   const events = useRecordEvents(type, id);
   const [tab, setTabState] = useState(readTab);
+  const canWrite = usePermissions().can("records.write");
+  const [newTask, setNewTask] = useState(0); // >0: the New task form is open (key)
   const setTab = (t) => { setTabState(t); keepTab(t); };
   const count = (key) => (related.data ? related.data.sections?.[key]?.total ?? 0 : null);
 
@@ -57,6 +61,10 @@ export default function RecordTabs({ type, id, related, legacyNotes, showLinks }
   const active = tabs.some(([k]) => k === tab) ? tab : "activity";
 
   const links = related.data?.links || {};
+  // New task (15 Dec): linked to this record and the records it links to.
+  const asRef = (l) => (l?.id ? { _id: l.id, title: l.label } : undefined);
+  const taskLinks = { contact: asRef(links.contact), company: asRef(links.company), deal: asRef(links.deal) };
+  if (type === "contact" || type === "company" || type === "deal") taskLinks[type] = { _id: id, title: "" };
   const linkRows = [
     links.contact && ["Contact", recordHref.contact(links.contact.id), links.contact.label],
     links.company && ["Company", recordHref.company(links.company.id), links.company.label],
@@ -83,6 +91,12 @@ export default function RecordTabs({ type, id, related, legacyNotes, showLinks }
         {active === "notes" && <RecordNotes type={type} id={id} legacy={legacyNotes} onChanged={related.reload} />}
         {active === "invoices" && <RecordInvoices state={invoices} />}
         {active === "events" && <RecordEvents state={events} forCompany={type === "company"} />}
+        {active === "tasks" && canWrite && (newTask
+          ? <NextTaskPrompt key={newTask} task={{ priority: "medium" }} links={taskLinks} heading="New task" onDealPage={type === "deal"}
+              intro={`It will be linked to this ${type}${type === "deal" && links.contact ? " and its contact" : ""}.`}
+              titleLabel="Task" submitLabel="Create task" cancelLabel="Cancel"
+              onDone={() => { setNewTask(0); related.reload?.(); }} />
+          : <div className="rt-actions"><button type="button" className="btn primary" onClick={() => setNewTask(Date.now())}>New task</button></div>)}
         {["emails", "whatsapp", "tasks", "deals", "bookings", "files"].includes(active) && <RelatedSection tab={active === "bookings" ? "bookings" : active} related={related} />}
         {active === "emails" && <p className="lk-muted rt-hint">Emails sent and received through the shared inbox. Open one to reply from the Inbox.</p>}
         {active === "whatsapp" && <p className="lk-muted rt-hint">WhatsApp conversations with this {type}. Open one to reply from the Inbox.</p>}

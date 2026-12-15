@@ -4,6 +4,7 @@ import { useAuth } from "../auth/AuthContext";
 import { usePermissions } from "../utils/permissions";
 import { recordHref } from "../utils/recordLinks";
 import { personLabel } from "../utils/useLookups";
+import { parseMoney, moneyInputProps } from "../utils/money";
 import { Card } from "./DetailLayout";
 import { SearchBox, DataState } from "./ListKit";
 
@@ -72,8 +73,8 @@ export function DayPassCard({ contact }) {
     if (a.kind === "adjust" && (!halfStep(days) || !days || Math.abs(days) > 100)) { setAction({ ...a, error: "Days must be non-zero, in half-day steps (e.g. 1 or -0.5)." }); return; }
     if (a.kind === "adjust" && !a.note.trim()) { setAction({ ...a, error: "Add a note saying why." }); return; }
     if (a.kind === "redeem" && days > balance) { setAction({ ...a, error: `Only ${fmtDays(balance)} left. Add a package first, or charge a normal day pass.` }); return; }
-    const amount = a.amount === "" || a.amount == null ? undefined : Number(a.amount);
-    if (amount !== undefined && (!Number.isFinite(amount) || amount < 0)) { setAction({ ...a, error: "Price must be 0 or more." }); return; }
+    const amount = a.amount == null || String(a.amount).trim() === "" ? undefined : parseMoney(a.amount);
+    if (amount !== undefined && (!Number.isFinite(amount) || amount < 0)) { setAction({ ...a, error: "Enter the price as a number, for example 2,188." }); return; }
     setAction({ ...a, busy: true, error: "" });
     try {
       const body = { days, note: a.note?.trim() || undefined };
@@ -130,7 +131,7 @@ export function DayPassCard({ contact }) {
             </>}
             {action.kind === "purchase" && <>
               <label>Days in the package<input type="number" min={0.5} step={0.5} value={action.days} disabled={action.busy} onChange={(e) => setAction({ ...action, days: e.target.value })} /></label>
-              <label>Price paid (HK$, optional)<input type="number" min={0} step={10} value={action.amount} disabled={action.busy} onChange={(e) => setAction({ ...action, amount: e.target.value })} /></label>
+              <label>Price paid (HK$, optional)<input {...moneyInputProps} placeholder="e.g. 2,188" value={action.amount} disabled={action.busy} onChange={(e) => setAction({ ...action, amount: e.target.value })} /></label>
             </>}
             {action.kind === "adjust" && <label>Days (+ to add, − to remove)<input type="number" step={0.5} value={action.days} disabled={action.busy} onChange={(e) => setAction({ ...action, days: e.target.value })} /></label>}
             <label className="dp-note">Note{action.kind === "adjust" ? "" : " (optional)"}<input value={action.note} maxLength={300} disabled={action.busy}

@@ -46,7 +46,7 @@ export function DetailLayout({ type, id, listPath, listLabel, title, subtitle, b
           {actions && <div className="dl-actions">{actions}</div>}
         </div>
         {tabbed ? (
-          <div className="dl-grid dl-grid-tabs">
+          <div className={`dl-grid dl-grid-tabs dl-grid-${type}`}>
             <div className="dl-main">{children}</div>
             <div className="dl-side dl-side-tabs">
               <RecordTabs type={type} id={id} related={related} legacyNotes={legacyNotes} showLinks={showLinks} />

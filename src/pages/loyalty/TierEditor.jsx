@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import Modal from "../../components/Modal";
 import { useAuth } from "../../auth/AuthContext";
+import { parseMoney, moneyInputProps } from "../../utils/money";
 
 // Add or edit one loyalty tier (POST/PATCH /loyalty-tiers). A company's tier is the active
 // tier with the highest "from" spend at or below its paid spend over the last 12 months.
@@ -18,7 +19,7 @@ export default function TierEditor({ tier, tiers, onClose, onSaved }) {
   async function save(e) {
     e.preventDefault();
     const name = v.name.trim();
-    const minSpend = Number(v.minSpend);
+    const minSpend = parseMoney(v.minSpend);
     if (!name) { setError("Give the tier a name."); return; }
     if (v.minSpend === "" || !Number.isFinite(minSpend) || minSpend < 0) { setError("Enter the spend (HK$) the tier starts from, 0 or more."); return; }
     const others = (tiers || []).filter((t) => t._id !== tier?._id);
@@ -44,7 +45,7 @@ export default function TierEditor({ tier, tiers, onClose, onSaved }) {
       </>}>
       <form id="tier-editor" className="form-grid" onSubmit={save}>
         <label>Name<input autoFocus value={v.name} maxLength={60} disabled={busy} placeholder="e.g. Gold" onChange={(e) => setV({ ...v, name: e.target.value })} /></label>
-        <label>From spend (HK$, last 12 months)<input type="number" min={0} step={100} value={v.minSpend} disabled={busy} placeholder="e.g. 30000" onChange={(e) => setV({ ...v, minSpend: e.target.value })} /></label>
+        <label>From spend (HK$, last 12 months)<input {...moneyInputProps} value={v.minSpend} disabled={busy} placeholder="e.g. 30000" onChange={(e) => setV({ ...v, minSpend: e.target.value })} /></label>
         <label className="form-span-2">Perks (one per line)<textarea rows={4} value={v.benefits} disabled={busy} placeholder={"Priority booking\n2 free meeting room hours a month"} onChange={(e) => setV({ ...v, benefits: e.target.value })} /></label>
         <label className="fm-inline form-span-2"><input type="checkbox" checked={v.isActive} disabled={busy} onChange={(e) => setV({ ...v, isActive: e.target.checked })} /> Active (inactive tiers are never given to a company)</label>
         <p className="lk-muted form-span-2">A company gets the highest active tier its paid spend over the last 12 months has reached. Test payments never count.</p>

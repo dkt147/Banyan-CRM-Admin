@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import Modal from "./Modal";
 import { useAuth } from "../auth/AuthContext";
 import { invalidateLookups, personLabel, useLookups } from "../utils/useLookups";
+import { parseMoney, moneyInputProps } from "../utils/money";
 
 // "New deal" from a contact or company page (and the Deals list). POST /deals.
 //   contact  – fixed contact (contact page)
@@ -59,7 +60,7 @@ export default function NewDealModal({ contact = null, contacts = null, company 
     if (!v.title.trim()) { setError("Give the deal a title, e.g. “Private office for 4 – Jan 2027”."); return; }
     if (!v.contactId) { setError(company ? "Add a contact to this company first: every deal needs a contact." : "Choose a contact."); return; }
     if (!v.pipelineId || !stageId) { setError("Choose a pipeline and stage."); return; }
-    const value = v.value === "" ? 0 : Number(v.value);
+    const value = String(v.value).trim() === "" ? 0 : parseMoney(v.value);
     if (!Number.isFinite(value) || value < 0) { setError("Value must be 0 or more."); return; }
     setBusy(true); setError("");
     try {
@@ -101,7 +102,7 @@ export default function NewDealModal({ contact = null, contacts = null, company 
             {stages.map((s) => <option key={s._id} value={s._id}>{s.name}</option>)}
           </select>
         </label>
-        <label>Value (HK$)<input type="number" min={0} step="any" value={v.value} disabled={busy} placeholder="0" onChange={(e) => setV({ ...v, value: e.target.value })} /></label>
+        <label>Value (HK$)<input {...moneyInputProps} value={v.value} disabled={busy} placeholder="0" onChange={(e) => setV({ ...v, value: e.target.value })} /></label>
         <label>Product
           <select value={v.productType} disabled={busy} onChange={(e) => setV({ ...v, productType: e.target.value })}>
             {PRODUCT_TYPES.map(([k, l]) => <option key={k} value={k}>{l}</option>)}

@@ -134,6 +134,10 @@ export function ActivityTimeline({ related }) {
   );
 }
 
+// Tasks: open ones first (by due date, as sent), finished ones at the bottom (client, 15 Dec).
+const FINISHED = new Set(["completed", "cancelled"]);
+const openTasksFirst = (items) => [...items.filter((t) => !FINISHED.has(t.status)), ...items.filter((t) => FINISHED.has(t.status))];
+
 /** The list for one related section (bookings, deals, tasks, emails, whatsapp, files). */
 export function RelatedSection({ tab, related }) {
   const { data, loading, error } = related;
@@ -144,7 +148,7 @@ export function RelatedSection({ tab, related }) {
   if (!current.items.length) return <p className="rr-empty">No {label} linked yet.</p>;
   return (
     <ul className="rr-list">
-      {current.items.map((item) => {
+      {(tab === "tasks" ? openTasksFirst(current.items) : current.items).map((item) => {
         const href = itemHref(tab, item);
         return (
           <li key={item.id}>

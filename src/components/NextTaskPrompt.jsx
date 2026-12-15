@@ -18,7 +18,7 @@ function defaultDue() {
  * props: task (the completed task, populated), links ({ deal, contact, company }), onDone(createdTask|null)
  * Also shown on the deal page after a stage move (27 Nov decision): heading + task = { assignedTo: owner }.
  */
-export default function NextTaskPrompt({ task, links, onDone, heading, onDealPage = false }) {
+export default function NextTaskPrompt({ task, links, onDone, heading, onDealPage = false, intro, titleLabel = "Next task", submitLabel = "Create next task", cancelLabel = "No next task" }) {
   const { request } = useAuth();
   const [form, setForm] = useState({ title: "", dueAt: defaultDue(), priority: task.priority || "medium" });
   const [saving, setSaving] = useState(false);
@@ -62,9 +62,9 @@ export default function NextTaskPrompt({ task, links, onDone, heading, onDealPag
   return (
     <section className="dl-card next-task" aria-label="Create the next task">
       <h3 className="dl-card-title">{heading || "Task completed. What's next?"}</h3>
-      <p className="lk-muted">Create the follow-up now{linkedTo.length ? `, linked to ${linkedTo.join(", ")}` : ""}.{links.deal && !onDealPage ? " Or move the deal to its next stage from the deal page instead." : ""}</p>
+      {intro ? <p className="lk-muted">{intro}</p> : <p className="lk-muted">Create the follow-up now{linkedTo.length ? `, linked to ${linkedTo.join(", ")}` : ""}.{links.deal && !onDealPage ? " Or move the deal to its next stage from the deal page instead." : ""}</p>}
       <form className="next-task-form" onSubmit={create}>
-        <label className="next-task-title">Next task
+        <label className="next-task-title">{titleLabel}
           <input autoFocus value={form.title} disabled={saving} placeholder="e.g. Call to confirm the viewing"
             onChange={(e) => setForm({ ...form, title: e.target.value })} />
         </label>
@@ -77,9 +77,9 @@ export default function NextTaskPrompt({ task, links, onDone, heading, onDealPag
           </select>
         </label>
         <div className="next-task-actions">
-          <button type="submit" className="btn primary" disabled={saving}>{saving ? "Creating…" : "Create next task"}</button>
+          <button type="submit" className="btn primary" disabled={saving}>{saving ? "Creating…" : submitLabel}</button>
           {links.deal && !onDealPage && <Link className="btn ghost" to={recordHref.deal(links.deal._id)}>Update the deal stage</Link>}
-          <button type="button" className="btn ghost" disabled={saving} onClick={() => onDone(null)}>No next task</button>
+          <button type="button" className="btn ghost" disabled={saving} onClick={() => onDone(null)}>{cancelLabel}</button>
         </div>
       </form>
       {error && <p className="lk-warn-text">{error}</p>}

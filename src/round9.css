@@ -32,3 +32,6 @@
 /* Row action links (Tours, Waitlist, Applications): report 10 Dec nit, they ran together. */
 .lk-row-actions { white-space: nowrap; }
 .lk-row-actions > * + * { margin-left: 12px; }
+
+/* Deal page (client, 15 Dec): activity, notes and messages come first when the two columns stack. */
+@media (max-width: 1100px) { .dl-grid-deal .dl-side-tabs { order: -1; } }
