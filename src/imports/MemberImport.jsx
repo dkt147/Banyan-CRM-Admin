@@ -21,6 +21,8 @@ const FIELDS = [
   ["price", "Monthly price (HK$)", ["price", "monthly price", "fee", "monthly fee", "rate", "amount"]],
   ["seats", "Seats", ["seats", "desks", "people", "pax"]],
   ["meetingRoomHours", "Meeting room hours / month", ["meeting room hours", "meeting room credit", "meetng room credit", "meeting room credits", "credits", "hours"]],
+  // 16 Dec: Flex (day pass package) customers on the members list: days left on their package.
+  ["dayPassDays", "Day pass days left", ["day pass days left", "days left", "day pass balance", "balance", "days remaining"]],
   ["notes", "Notes", ["notes", "note", "comments", "remarks"]],
 ];
 const TEMPLATE = [
@@ -86,7 +88,9 @@ export default function MemberImport({ onClose, onDone }) {
       const price = get(r, "price").replace(/[^0-9.]/g, "");
       const seats = get(r, "seats");
       const hours = get(r, "meetingRoomHours").trim();
+      const days = get(r, "dayPassDays").trim();
       if (!firstName) problems.push("No name");
+      if (days && !/^[0-9]+([.]5)?$/.test(days)) problems.push("Day pass days left isn’t a number (whole or .5)");
       if (hours && !/^\d+(\.5)?$/.test(hours)) problems.push("Meeting room hours isn't a number (whole or .5)");
       if (!get(r, "email") && !get(r, "phone")) problems.push("No email or phone");
       if (!start.ok) problems.push(`Start date "${start.value}" not understood`);
@@ -99,6 +103,7 @@ export default function MemberImport({ onClose, onDone }) {
           plan: get(r, "plan"), startDate: start.ok ? start.value : "", endDate: end.ok ? end.value : "",
           price: price ? Number(price) : undefined, seats: seats && /^\d+$/.test(seats) ? Number(seats) : undefined,
           // 15 Dec: the members list gives each membership's monthly hours; blank = the plan's usual rule.
+          dayPassDays: days && /^[0-9]+([.]5)?$/.test(days) ? Number(days) : undefined,
           meetingRoomHours: hours && /^\d+(\.5)?$/.test(hours) ? Number(hours) : undefined, notes: get(r, "notes"),
         },
       };

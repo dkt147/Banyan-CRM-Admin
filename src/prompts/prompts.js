@@ -22,6 +22,11 @@ export const KINDS = {
   tour_confirmation: { label: "Tour confirmation", group: "Tours" },
   vo_welcome: { label: "Virtual Office welcome", group: "Virtual Office" },
   vo_documents_needed: { label: "Virtual Office: documents needed", group: "Virtual Office" },
+  // 16 Dec (client scenarios): a blank message to write from a deal or contact, a payment receipt,
+  // and the day-after feedback request for a first day pass.
+  general_message: { label: "Write your own message", group: "General" },
+  payment_receipt: { label: "Payment receipt", group: "Payments" },
+  daypass_feedback: { label: "How was your visit?", group: "Day passes" },
 };
 export const kindLabel = (k) => KINDS[k]?.label || String(k || "").replace(/_/g, " ");
 

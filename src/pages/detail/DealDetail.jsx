@@ -10,10 +10,13 @@ import { fromHkInput } from "../../utils/hkTime";
 import NewCompanyModal from "../../components/NewCompanyModal";
 import MembershipModal from "../../components/MembershipModal";
 import NextTaskPrompt from "../../components/NextTaskPrompt";
+import SendMessageModal from "../../components/SendMessageModal";
+import { PRODUCT_TYPES } from "../../components/NewDealModal";
+import { leadSourceLabel, leadSourceOptions } from "../../utils/leadSources";
+import RecordPaymentModal, { methodLabel } from "../../components/RecordPaymentModal";
 
 // Pipelines whose won deals are memberships: offer to add the membership straight away.
 const MEMBERSHIP_PIPELINES = ["membership", "private-office", "virtual-office"];
-import { sourceLabel } from "../../utils/sourceLabel";
 
 export const formatMoney = (value, currency = "HKD") => {
   const n = Number(value || 0);
@@ -41,6 +44,10 @@ export default function DealDetail() {
   const [membershipAdded, setMembershipAdded] = useState(false);
   // After a stage move: "What's next?" unless that stage makes its own follow-up task.
   const [askNext, setAskNext] = useState(null);
+  // 15 Dec (client scenarios): message the contact with a template; record a desk payment.
+  const [messaging, setMessaging] = useState(null);   // null | { kind, data }
+  const [paying, setPaying] = useState(false);
+  const [info, setInfo] = useState("");
 
   const load = useCallback(async () => {
     setLoading(true); setError("");
@@ -97,6 +104,21 @@ export default function DealDetail() {
     if (!stage || stage.isClosedWon || stage.isClosedLost || stage.followUp?.enabled) { setAskNext(null); return; }
     setAskNext({ stage, key: `${stage._id}-${Date.now()}` });
   }
+  // After a desk payment: the server has marked the deal won. Walk-ins (transactional pipeline) go
+  // straight to its Completed stage. Then, if asked, prepare the receipt.
+  async function paymentRecorded({ invoice, method, amount, description, sendReceipt }) {
+    setPaying(false); setActionError("");
+    try {
+      await load();
+      if (deal?.pipelineId?.key === "transactional") {
+        const done = dealStages.find((st) => st.isClosedWon) || dealStages.find((st) => /complete/i.test(st.name));
+        if (done && done._id !== deal.stageId?._id) await patch({ pipelineId: dealPipelineId, stageId: done._id });
+      }
+    } catch (e) { setActionError(`Payment recorded, but the deal could not be moved: ${e.message}`); }
+    const paidText = `HK${Number(amount).toLocaleString("en-HK")} by ${methodLabel(method)}`;
+    setInfo(`Payment recorded: ${paidText}. The paid invoice is in Invoices.`);
+    if (sendReceipt) setMessaging({ kind: "payment_receipt", data: { amount, method: methodLabel(method), description, invoiceId: invoice?._id, invoiceNumber: invoice?.invoiceNumber || null, paidAt: invoice?.paidAt || new Date().toISOString() } });
+  }
   async function reopen() {
     setActionError("");
     try { await patch({ status: "open" }); } catch (e) { setActionError(e.message); }
@@ -115,6 +137,7 @@ export default function DealDetail() {
       body.value = n;
     }
     if ("companyId" in body && !body.companyId) body.companyId = null;
+    if ("source" in body && !body.source) body.source = null;
     if ("paymentReceivedConfirmed" in body) body.paymentReceivedConfirmed = body.paymentReceivedConfirmed === "yes";
     // Dates are Hong Kong calendar dates.
     for (const key of ["expectedCloseDate", "membershipStartAt", "membershipEndAt"])
@@ -145,11 +168,14 @@ export default function DealDetail() {
       loading={loading} error={error} onRetry={load}
       badges={deal && <><Badge>{deal.stageId?.name || "—"}</Badge><Badge tone={deal.status === "won" ? "good" : deal.status === "lost" ? "warn" : ""}>{deal.status}</Badge><b className="dl-amount">{formatMoney(deal.value, deal.currency)}</b></>}
       actions={canWrite && deal && <>
+        {contact && <button type="button" className="btn primary" onClick={() => { setInfo(""); setMessaging({ kind: "general_message" }); }}>Send a message</button>}
+        {contact && !deal.metadata?.paymentReceivedConfirmed && <button type="button" className="btn ghost" onClick={() => { setInfo(""); setPaying(true); }}>Record payment</button>}
         <button type="button" className="btn ghost" onClick={() => setNewCompany(true)}>New company</button>
         <button type="button" className="btn ghost" onClick={remove}>Delete</button>
       </>}
     >
       {actionError && <div className="notice error"><b>Deals</b><span>{actionError}</span></div>}
+      {info && <div className="notice green"><b>Done</b><span>{info}</span></div>}
       {deal && dealStages.length > 0 && (() => {
         const current = dealStages.findIndex((s) => s._id === deal.stageId?._id);
         const next = dealStages.slice(current + 1).find((s) => !s.isClosedLost);
@@ -209,6 +235,13 @@ export default function DealDetail() {
           task={{ priority: "medium", assignedTo: deal.ownerId?._id || deal.ownerId }}
           links={{ deal, contact, company }} onDone={() => setAskNext(null)} />
       )}
+      {messaging && contact && (
+        <SendMessageModal contact={contact} deal={deal} initialKind={messaging.kind} data={messaging.data}
+          onClose={() => setMessaging(null)} onDone={(msg) => { setMessaging(null); setInfo(msg); }} />
+      )}
+      {paying && contact && (
+        <RecordPaymentModal deal={deal} contact={contact} company={company} onClose={() => setPaying(false)} onRecorded={paymentRecorded} />
+      )}
       {wonMembership && contact && (
         <MembershipModal contact={contact} company={company} deal={deal}
           onClose={() => setWonMembership(false)}
@@ -220,7 +253,6 @@ export default function DealDetail() {
             <div className="dl-field"><dt>Contact</dt><dd>{contact ? <Link to={recordHref.contact(contact._id)}>{personLabel(contact)}</Link> : "—"}{contact?.email && <small className="dl-sub">{contact.email}</small>}</dd></div>
             <div className="dl-field"><dt>Company</dt><dd>{company ? <Link to={recordHref.company(company._id)}>{company.name}</Link> : "—"}</dd></div>
             <div className="dl-field"><dt>Owner</dt><dd>{deal.ownerId?.name || "—"}</dd></div>
-            <div className="dl-field"><dt>Source</dt><dd>{sourceLabel(deal.source)}</dd></div>
           </dl>
         </Card>
         <FieldGrid
@@ -234,7 +266,12 @@ export default function DealDetail() {
               display: company ? <Link to={recordHref.company(company._id)}>{company.name}</Link> : "—",
             },
             { key: "value", label: "Value", type: "number", value: deal.value ?? 0, display: formatMoney(deal.value, deal.currency) },
-            { key: "productType", label: "Product type", value: deal.productType },
+            {
+              key: "productType", label: "Product", type: "select", value: deal.productType || "other",
+              options: [...PRODUCT_TYPES, ...(deal.productType && !PRODUCT_TYPES.some(([k]) => k === deal.productType) ? [[deal.productType, deal.productType]] : [])],
+              display: (PRODUCT_TYPES.find(([k]) => k === deal.productType) || [null, deal.productType || "—"])[1],
+            },
+            { key: "source", label: "Lead source", type: "select", value: deal.source || "", options: [["", "Not set"], ...leadSourceOptions(deal.source)], display: deal.source ? leadSourceLabel(deal.source) : "—" },
             { key: "status", label: "Status", type: "select", value: deal.status, options: STATUSES, display: (STATUSES.find(([v]) => v === deal.status) || [])[1] },
             { key: "paymentReceivedConfirmed", label: "Payment received (required for Won)", type: "select", value: deal.metadata?.paymentReceivedConfirmed ? "yes" : "no", options: [["no", "No"], ["yes", "Yes"]], display: deal.metadata?.paymentReceivedConfirmed ? "Yes" : "No" },
             { key: "lostReason", label: "Lost reason (required for Lost)", value: deal.lostReason },

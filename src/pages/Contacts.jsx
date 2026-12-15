@@ -11,6 +11,7 @@ import { invalidateLookups, useLookups } from "../utils/useLookups";
 import { tagInfo, tagLabel, useTagCatalogue } from "../utils/contactTags";
 import { TagGuide, TagOptions, useTagCounts } from "../components/ContactTags";
 import DateRangeFilter, { dateRangeQuery } from "../components/DateRangeFilter";
+import { LEAD_SOURCES } from "../utils/leadSources";
 
 const PAGE_SIZE = 25;
 const DEFAULT_VIEW = { search: "", status: "active", tag: "", companyId: "", mine: false, created: null };
@@ -176,9 +177,10 @@ export default function Contacts() {
         </>}>
           {formError && <div className="notice error"><b>Contact</b><span>{formError}</span></div>}
           <div className="form-grid">
-            {[["firstName", "First name *"], ["lastName", "Last name"], ["email", "Email", "email"], ["phone", "Phone"], ["whatsapp", "WhatsApp"], ["jobTitle", "Job title"], ["source", "Source / referral"]].map(([key, label, type]) => (
+            {[["firstName", "First name *"], ["lastName", "Last name"], ["email", "Email", "email"], ["phone", "Phone"], ["whatsapp", "WhatsApp"], ["jobTitle", "Job title"]].map(([key, label, type]) => (
               <label key={key}>{label}<input type={type || "text"} value={form[key]} onChange={(e) => setForm({ ...form, [key]: e.target.value })} /></label>
             ))}
+            <label>How they found us<select value={form.source} onChange={(e) => setForm({ ...form, source: e.target.value })}><option value="">Not set</option>{LEAD_SOURCES.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></label>
             <label>Company<select value={form.companyId} onChange={(e) => setForm({ ...form, companyId: e.target.value })}><option value="">No company</option>{companies.map((c) => <option key={c._id} value={c._id}>{c.name}</option>)}</select></label>
             <label>Language<select value={form.language} onChange={(e) => setForm({ ...form, language: e.target.value })}><option value="en">English</option><option value="zh">Chinese</option><option value="es">Spanish</option></select></label>
             <label>Tag<select value={form.tags} onChange={(e) => setForm({ ...form, tags: e.target.value })}><option value="">No tag</option><TagOptions /></select></label>

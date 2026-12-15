@@ -5,6 +5,9 @@ import { useAuth } from "../auth/AuthContext";
 import { longDate } from "../utils/dates";
 import BirthdaysPanel from "../components/BirthdaysPanel";
 import PromptsDashboardCard from "../prompts/PromptsDashboardCard";
+import NewDealModal from "../components/NewDealModal";
+import NewContactModal from "../components/NewContactModal";
+import { recordHref } from "../utils/recordLinks";
 
 const TAB_OPTIONS = ["Overview", "Occupancy", "Revenue", "Sources"];
 const SOURCE_COLORS = ["#0a7d5a", "#2f9e78", "#d97706", "#a7dcc6", "#8a919c"];
@@ -256,6 +259,7 @@ export default function Dashboard() {
   const [draftError, setDraftError] = useState("");
   const [draftCopied, setDraftCopied] = useState(false);
   const [newDealOpen, setNewDealOpen] = useState(false);
+  const [newContactOpen, setNewContactOpen] = useState(false); // 15 Dec: New contact next to New deal
   const [contacts, setContacts] = useState([]);
   const [pipelines, setPipelines] = useState([]);
   const [stages, setStages] = useState([]);
@@ -359,61 +363,16 @@ export default function Dashboard() {
     };
     const openInsight = () => setInsightOpen(true);
     window.addEventListener("banyan:dashboard-new-deal", openNewDeal);
+    const openNewContact = () => setNewContactOpen(true);
+    window.addEventListener("banyan:dashboard-new-contact", openNewContact);
     window.addEventListener("banyan:dashboard-open-insight", openInsight);
     return () => {
       window.removeEventListener("banyan:dashboard-new-deal", openNewDeal);
+      window.removeEventListener("banyan:dashboard-new-contact", openNewContact);
       window.removeEventListener("banyan:dashboard-open-insight", openInsight);
     };
   }, []);
 
-  useEffect(() => {
-    if (!newDealOpen) return;
-    let alive = true;
-    setNewDealLoading(true);
-    setDealError("");
-    Promise.all([
-      request("/contacts", {
-        query: { page: 1, limit: 100, isArchived: false },
-      }),
-      request("/pipelines", { query: { limit: 100 } }),
-    ])
-      .then(async ([contactResponse, pipelineResponse]) => {
-        if (!alive) return;
-        const contactRows = unwrapList(contactResponse);
-        const pipelineRows = unwrapList(pipelineResponse);
-        setContacts(contactRows);
-        setPipelines(pipelineRows);
-        const selectedPipeline =
-          pipelineRows.find((item) => item.key === "membership") ||
-          pipelineRows[0];
-        if (selectedPipeline) {
-          setDealForm((current) => ({
-            ...current,
-            pipelineId: selectedPipeline._id,
-            contactId: current.contactId || contactRows[0]?._id || "",
-          }));
-          const stageResponse = await request(
-            `/pipelines/${selectedPipeline._id}/stages`,
-          );
-          if (alive) {
-            const stageRows = unwrapList(stageResponse).filter((s) => s.isActive !== false);
-            setStages(stageRows);
-            setDealForm((current) => ({
-              ...current,
-              stageId: stageRows[0]?._id || "",
-            }));
-          }
-        }
-      })
-      .catch(
-        (e) =>
-          alive && setDealError(e.message || "Could not load deal options."),
-      )
-      .finally(() => alive && setNewDealLoading(false));
-    return () => {
-      alive = false;
-    };
-  }, [newDealOpen, request]);
 
   const onPipelineChange = async (pipelineId) => {
     setDealForm((current) => ({ ...current, pipelineId, stageId: "" }));
@@ -1231,219 +1190,12 @@ export default function Dashboard() {
       )}
 
       {newDealOpen && (
-        <div
-          className="dashboard-modal-backdrop"
-          onMouseDown={(event) =>
-            event.target === event.currentTarget && modalClose()
-          }
-        >
-          <section className="dashboard-modal dashboard-new-deal-modal">
-            <div className="dashboard-modal-head">
-              <div>
-                <span className="eyebrow">PIPELINE MANAGEMENT</span>
-                <h2>New deal</h2>
-              </div>
-              <button
-                type="button"
-                className="dashboard-modal-close"
-                onClick={modalClose}
-                aria-label="Close new deal form"
-              >
-                ×
-              </button>
-            </div>
-            {newDealLoading ? (
-              <DashboardEmpty>Loading contacts and pipelines…</DashboardEmpty>
-            ) : contacts.length === 0 ? (
-              <>
-                <div className="notice">
-                  Create a contact before creating a deal.
-                </div>
-                <div className="dashboard-modal-actions">
-                  <button
-                    className="btn ghost"
-                    type="button"
-                    onClick={modalClose}
-                  >
-                    Close
-                  </button>
-                  <button
-                    className="btn primary"
-                    type="button"
-                    onClick={() => {
-                      modalClose();
-                      navigate("/contact");
-                    }}
-                  >
-                    Open contacts
-                  </button>
-                </div>
-              </>
-            ) : (
-              <form onSubmit={createDeal} className="dashboard-new-deal-form">
-                <label>
-                  Deal title
-                  <input
-                    autoFocus
-                    value={dealForm.title}
-                    onChange={(event) =>
-                      setDealForm((current) => ({
-                        ...current,
-                        title: event.target.value,
-                      }))
-                    }
-                    required
-                    maxLength={200}
-                    placeholder="e.g. Private office enquiry"
-                  />
-                </label>
-                <label>
-                  Contact
-                  <select
-                    value={dealForm.contactId}
-                    onChange={(event) =>
-                      setDealForm((current) => ({
-                        ...current,
-                        contactId: event.target.value,
-                      }))
-                    }
-                    required
-                  >
-                    <option value="">Select contact</option>
-                    {contacts.map((contact) => (
-                      <option key={contact._id} value={contact._id}>
-                        {`${contact.firstName || ""} ${contact.lastName || ""}`.trim() ||
-                          contact.email}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <div className="dashboard-form-two-cols">
-                  <label>
-                    Pipeline
-                    <select
-                      value={dealForm.pipelineId}
-                      onChange={(event) => onPipelineChange(event.target.value)}
-                      required
-                    >
-                      <option value="">Select pipeline</option>
-                      {pipelines.map((pipeline) => (
-                        <option key={pipeline._id} value={pipeline._id}>
-                          {pipeline.name}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                  <label>
-                    Stage
-                    <select
-                      value={dealForm.stageId}
-                      onChange={(event) =>
-                        setDealForm((current) => ({
-                          ...current,
-                          stageId: event.target.value,
-                        }))
-                      }
-                      required
-                    >
-                      <option value="">Select stage</option>
-                      {stages.map((stage) => (
-                        <option key={stage._id} value={stage._id}>
-                          {stage.name}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                  <label>
-                    Value (HKD)
-                    <input
-                      type="number"
-                      min="0"
-                      step="0.01"
-                      value={dealForm.value}
-                      onChange={(event) =>
-                        setDealForm((current) => ({
-                          ...current,
-                          value: event.target.value,
-                        }))
-                      }
-                      placeholder="0"
-                    />
-                  </label>
-                  <label>
-                    Product type
-                    <select
-                      value={dealForm.productType}
-                      onChange={(event) =>
-                        setDealForm((current) => ({
-                          ...current,
-                          productType: event.target.value,
-                        }))
-                      }
-                    >
-                      <option value="membership">Coworking membership</option>
-                      <option value="private_office">Private office</option>
-                      <option value="venue_hire">Venue hire</option>
-                      <option value="meeting_room">Meeting room</option>
-                      <option value="day_pass">Day pass</option>
-                      <option value="other">Other</option>
-                    </select>
-                  </label>
-                  <label>
-                    Lead source
-                    <select
-                      value={dealForm.source}
-                      onChange={(event) =>
-                        setDealForm((current) => ({
-                          ...current,
-                          source: event.target.value,
-                        }))
-                      }
-                    >
-                      <option value="website">Website</option>
-                      <option value="referral">Referral</option>
-                      <option value="broker">Broker</option>
-                      <option value="instagram">Instagram</option>
-                      <option value="walk-in">Walk-in</option>
-                      <option value="other">Other</option>
-                    </select>
-                  </label>
-                  <label>
-                    Expected close date
-                    <input
-                      type="date"
-                      value={dealForm.expectedCloseDate}
-                      onChange={(event) =>
-                        setDealForm((current) => ({
-                          ...current,
-                          expectedCloseDate: event.target.value,
-                        }))
-                      }
-                    />
-                  </label>
-                </div>
-                {dealError && <div className="notice error">{dealError}</div>}
-                <div className="dashboard-modal-actions">
-                  <button
-                    className="btn ghost"
-                    type="button"
-                    onClick={modalClose}
-                    disabled={savingDeal}
-                  >
-                    Cancel
-                  </button>
-                  <button
-                    className="btn primary"
-                    type="submit"
-                    disabled={savingDeal || !dealForm.stageId}
-                  >
-                    {savingDeal ? "Creating…" : "Create deal"}
-                  </button>
-                </div>
-              </form>
-            )}
-          </section>
-        </div>
+        <NewDealModal onClose={() => setNewDealOpen(false)}
+          onCreated={(d) => { setNewDealOpen(false); navigate(recordHref.deal(d._id)); }} />
+      )}
+      {newContactOpen && (
+        <NewContactModal onClose={() => setNewContactOpen(false)}
+          onCreated={(c) => { setNewContactOpen(false); navigate(recordHref.contact(c._id)); }} />
       )}
     </div>
   );

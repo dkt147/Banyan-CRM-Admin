@@ -14,7 +14,7 @@ import { toHkInput } from "../utils/hkTime";
 // column (client feedback 26 Nov). Tasks and bookings keep the timeline on the right.
 const TABBED = new Set(["contact", "company", "deal"]);
 
-export function DetailLayout({ type, id, listPath, listLabel, title, subtitle, badges, actions, loading, error, onRetry, children, showLinks = false, legacyNotes, relatedRef }) {
+export function DetailLayout({ type, id, listPath, listLabel, title, subtitle, badges, actions, loading, error, onRetry, children, showLinks = false, legacyNotes, relatedRef, renderTop }) {
   const navigate = useNavigate();
   const related = useRelated(type, id);
   if (relatedRef) relatedRef.current = related;
@@ -47,7 +47,7 @@ export function DetailLayout({ type, id, listPath, listLabel, title, subtitle, b
         </div>
         {tabbed ? (
           <div className={`dl-grid dl-grid-tabs dl-grid-${type}`}>
-            <div className="dl-main">{children}</div>
+            <div className="dl-main">{renderTop?.(related)}{children}</div>
             <div className="dl-side dl-side-tabs">
               <RecordTabs type={type} id={id} related={related} legacyNotes={legacyNotes} showLinks={showLinks} />
             </div>

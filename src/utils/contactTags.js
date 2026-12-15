@@ -41,7 +41,15 @@ const BUILT_IN = [
       ["eventbrite", "Eventbrite", "Signed up for a Banyan event on Eventbrite."],
       ["test_booking", "Test booking", "Made a booking paid in Stripe test mode (not real revenue)."],
       ["newsletter", "Newsletter", "Signed up for the newsletter (also added to Flodesk)."],
-      ["walk_in", "Walk-in", "Filled in the walk-in form at reception."],
+      ["walk_in", "Walk-in", "Filled in the walk-in form at reception, or came in without booking."],
+      // 16 Dec: added when the contact's "How they found us" is set (one source field, client 15 Dec).
+      ["phone_call", "Phone call", "First got in touch by phone."],
+      ["referral", "Referral", "Referred by a member or a contact."],
+      ["instagram", "Instagram", "Found Banyan on Instagram."],
+      ["facebook", "Facebook", "Found Banyan on Facebook."],
+      ["linkedin", "LinkedIn", "Found Banyan on LinkedIn."],
+      ["broker", "Broker / agent", "Came through a property broker or agent."],
+      ["event", "Event", "Met Banyan at an event."],
     ],
   },
 ];

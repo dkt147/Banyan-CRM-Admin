@@ -20,6 +20,9 @@ import { CreditsCard } from "../../components/CompanyCredits";
 import { LogTourModal, useMailPrompt } from "../../prompts/ContactPromptActions";
 import { WaitlistModal } from "../Waitlist";
 import ReferralCard from "../../components/ReferralCard";
+import { RelatedSection } from "../../components/RelatedRecords";
+import SendMessageModal from "../../components/SendMessageModal";
+import { leadSourceLabel, leadSourceOptions } from "../../utils/leadSources";
 
 const isBirthdayToday = (b) => {
   const m = /(\d{2})-(\d{2})$/.exec(String(b || ""));
@@ -34,6 +37,19 @@ export { tagLabel };
 const LANGUAGES = [["en", "English"], ["zh", "Chinese"], ["es", "Spanish"]];
 // How they like to be contacted (8 Dec): suggested messages default to this channel.
 const CHANNELS = [["", "Not set"], ["email", "Email"], ["whatsapp", "WhatsApp"]];
+
+// Deals and bookings at the top of the contact page (client, 15 Dec: "must be more obvious").
+function DealsAndBookings({ related, onNewDeal }) {
+  const n = (k) => related.data?.sections?.[k]?.total;
+  return (
+    <Card title="Deals and bookings" actions={onNewDeal && <button type="button" className="btn ghost" onClick={onNewDeal}>New deal</button>}>
+      <div className="cd-db">
+        <div><h4>Deals{n("deals") != null ? ` (${n("deals")})` : ""}</h4><RelatedSection tab="deals" related={related} /></div>
+        <div><h4>Bookings and purchases{n("bookings") != null ? ` (${n("bookings")})` : ""}</h4><RelatedSection tab="bookings" related={related} /></div>
+      </div>
+    </Card>
+  );
+}
 
 export default function ContactDetail() {
   const { id } = useParams();
@@ -51,6 +67,7 @@ export default function ContactDetail() {
   const [addMembership, setAddMembership] = useState(false);
   const [tour, setTour] = useState(false);
   const [waitlist, setWaitlist] = useState(false);
+  const [messaging, setMessaging] = useState(false); // 15 Dec: message with a template
   const [info, setInfo] = useState("");
   const mail = useMailPrompt(contact || {}, (msg) => setInfo(msg));
   const contactCompanyId = contact?.companyId && typeof contact.companyId === "object" ? contact.companyId._id : contact?.companyId || "";
@@ -99,6 +116,7 @@ export default function ContactDetail() {
       type="contact" id={id} listPath="/contact" listLabel="Contacts"
       title={name} subtitle={[contact?.jobTitle, company?.name].filter(Boolean).join(" · ") || "Contact"}
       loading={loading} error={error} onRetry={load}
+      renderTop={(related) => contact && <DealsAndBookings related={related} onNewDeal={canWrite && !contact.isArchived ? () => setNewDeal(true) : null} />}
       legacyNotes={contact ? { text: contact.notes || "", save: (text) => save({ notes: text }) } : undefined}
       badges={contact && <>
         {(contact.tags || []).map((t) => <Badge key={t}>{tagLabel(t)}</Badge>)}
@@ -108,6 +126,7 @@ export default function ContactDetail() {
       </>}
       actions={canWrite && contact && <>
         {!contact.isArchived && <button type="button" className="btn primary" onClick={() => setNewDeal(true)}>New deal</button>}
+        {(contact.email || contact.whatsapp || contact.phone) && <button type="button" className="btn ghost" onClick={() => { setInfo(""); setMessaging(true); }}>Send a message</button>}
         {(contact.whatsapp || contact.phone) && <button type="button" className="btn ghost" onClick={() => setWhatsApp(true)}>WhatsApp</button>}
         {isVirtualOffice && <>
           <button type="button" className="btn ghost" disabled={!!mail.busy} onClick={() => mail.start("vo_mail")}>{mail.busy === "vo_mail" ? "Preparing…" : "Mail received"}</button>
@@ -143,7 +162,8 @@ export default function ContactDetail() {
               options: [["", "No company"], ...companies.map((c) => [c._id, c.name]), ...(company && !companies.some((c) => c._id === company._id) ? [[company._id, company.name]] : [])],
               display: company ? <Link to={recordHref.company(company._id)}>{company.name}</Link> : "—",
             },
-            { key: "source", label: "Source / referral", value: contact.source },
+            // 15 Dec: one list (no free typing); the matching Sources tag is added by the server.
+            { key: "source", label: "How they found us", type: "select", value: contact.source || "", options: [["", "Not set"], ...leadSourceOptions(contact.source)], display: contact.source ? leadSourceLabel(contact.source) : "—" },
             { key: "language", label: "Language", type: "select", value: contact.language || "en", options: LANGUAGES, display: (LANGUAGES.find(([v]) => v === contact.language) || [])[1] || contact.language },
             {
               key: "birthday", label: "Birthday", value: birthdayInput(contact.birthday), placeholder: "14/03 or 14/03/1990",
@@ -173,6 +193,7 @@ export default function ContactDetail() {
       </>}
       {newDeal && <NewDealModal contact={contact} onClose={() => setNewDeal(false)} onCreated={(d) => { setNewDeal(false); navigate(recordHref.deal(d._id)); }} />}
       {addMembership && <MembershipModal contact={contact} onClose={() => setAddMembership(false)} onCreated={() => { setAddMembership(false); memberships.reload(); load(); }} />}
+      {messaging && <SendMessageModal contact={contact} onClose={() => setMessaging(false)} onDone={(msg) => { setMessaging(false); setInfo(msg); }} />}
       {whatsApp && <WhatsAppSendModal contact={contact} onClose={() => setWhatsApp(false)} />}
       {mail.modal}
       {tour && <LogTourModal contact={contact} onClose={() => setTour(false)} onSaved={(msg) => { setTour(false); setInfo(msg); }} />}

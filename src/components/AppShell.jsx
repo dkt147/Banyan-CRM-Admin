@@ -269,6 +269,7 @@ export default function AppShell({ children }) {
               <GlobalSearch />
               <AskAnythingBar value={askQuery} onChange={setAskQuery} onSubmit={submitAskQuery} />
               <button type="button" className="btn ghost" onClick={() => nav("/activities")}>Log activity</button>
+              <button type="button" className="btn ghost" onClick={() => openFromTopbar("banyan:dashboard-new-contact")}>New contact</button>
               <button
                 type="button"
                 className="btn primary"
