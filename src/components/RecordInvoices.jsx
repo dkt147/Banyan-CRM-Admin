@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { useAuth } from "../auth/AuthContext";
+import { methodLabel } from "./RecordPaymentModal";
 
 // Invoices (Xero and CRM) for a contact, company or deal (client feedback 26 Nov).
 // GET /invoices?contactId=|companyId=|dealId=&sort=createdAt&order=desc&limit=20
@@ -51,7 +52,7 @@ export default function RecordInvoices({ state }) {
             <>
               <span className="rr-item-main">
                 <b>{inv.invoiceNumber || "Invoice"} · {money(inv.total, inv.currency)}</b>
-                <small>{[inv.description, inv.provider === "xero" ? "Xero" : "CRM"].filter(Boolean).join(" · ")}</small>
+                <small>{[inv.description, inv.provider === "xero" ? "Xero" : "CRM", inv.paymentMethod && inv.paymentMethod !== "xero" ? `Paid by ${methodLabel(inv.paymentMethod)}` : null].filter(Boolean).join(" · ")}</small>
               </span>
               <span className="rr-item-side">
                 <span className={`rr-status inv-st-${inv.status}`}>{STATUS[inv.status] || inv.status}</span>

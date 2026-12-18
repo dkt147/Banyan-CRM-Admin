@@ -10,6 +10,7 @@ import XeroInvoiceSync from "../components/XeroInvoiceSync";
 import { useAuth } from "../auth/AuthContext";
 import { fromHkInput, toHkInput } from "../utils/hkTime";
 import { REVENUE_TYPES } from "../xero/revenue";
+import { methodLabel } from "../components/RecordPaymentModal";
 
 
 
@@ -1127,6 +1128,7 @@ export default function Invoices() {
                 <td>
 
                   <b>{invoice.invoiceNumber || invoice._id?.slice(-8)}</b>
+                  {invoice.paymentMethod && invoice.paymentMethod !== "xero" && <small className="muted" style={{ display: "block" }}>Paid by {methodLabel(invoice.paymentMethod)}</small>}
 
                 </td>
 

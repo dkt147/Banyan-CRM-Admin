@@ -115,9 +115,9 @@ export default function DealDetail() {
         if (done && done._id !== deal.stageId?._id) await patch({ pipelineId: dealPipelineId, stageId: done._id });
       }
     } catch (e) { setActionError(`Payment recorded, but the deal could not be moved: ${e.message}`); }
-    const paidText = `HK${Number(amount).toLocaleString("en-HK")} by ${methodLabel(method)}`;
+    const paidText = `HK$${Number(amount).toLocaleString("en-HK")} by ${methodLabel(method)}`;
     setInfo(`Payment recorded: ${paidText}. The paid invoice is in Invoices.`);
-    if (sendReceipt) setMessaging({ kind: "payment_receipt", data: { amount, method: methodLabel(method), description, invoiceId: invoice?._id, invoiceNumber: invoice?.invoiceNumber || null, paidAt: invoice?.paidAt || new Date().toISOString() } });
+    if (sendReceipt) setMessaging({ kind: "payment_receipt", data: { amount, method, description, invoiceId: invoice?._id, invoiceNumber: invoice?.invoiceNumber || null, paidAt: invoice?.paidAt || new Date().toISOString() } });
   }
   async function reopen() {
     setActionError("");
