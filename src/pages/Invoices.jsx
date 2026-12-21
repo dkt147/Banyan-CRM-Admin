@@ -1090,7 +1090,7 @@ export default function Invoices() {
             <div className="inv-toolbar">
         <input
           type="search"
-          placeholder="Search by invoice number or description, e.g. INV-0600"
+          placeholder="Search by invoice number, client, email or company"
           value={search}
           onChange={(e) => { setSearch(e.target.value); setListPage(1); }}
           aria-label="Search invoices"
@@ -1159,7 +1159,9 @@ export default function Invoices() {
 
                     ? getContactName(invoice.contactId)
 
-                    : invoice.contactId || "—"}
+                    : invoice.metadata?.xeroContactName
+                      ? <span title="Name from Xero (not linked to a CRM contact)">{invoice.metadata.xeroContactName} <small className="muted">(Xero)</small></span>
+                      : invoice.contactId || "—"}
 
                 </td>
 
@@ -1293,7 +1295,7 @@ export default function Invoices() {
 
         {rows.length === 0 && (
 
-          <Empty text={loading ? "Loading invoices..." : search.trim() || statusFilter ? "No invoices match. To find a customer's invoices, open their contact or company and use the Invoices tab." : "No invoices."} />
+          <Empty text={loading ? "Loading invoices..." : search.trim() || statusFilter ? "No invoices match this search." : "No invoices."} />
         )}
 
         {pageInfo.pages > 1 && (
