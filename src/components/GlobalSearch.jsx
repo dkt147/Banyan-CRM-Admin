@@ -38,7 +38,7 @@ export default function GlobalSearch() {
 
   const go = (href) => { setOpen(false); setQ(""); navigate(href); };
   const d = state.data;
-  const empty = d && !d.contacts.length && !d.companies.length && !d.deals.length && !d.bookings.length;
+  const empty = d && !d.contacts.length && !d.companies.length && !d.deals.length && !d.bookings.length && !(d.invoices || []).length;
 
   return (
     <div className="gs" ref={wrap}>
@@ -52,7 +52,7 @@ export default function GlobalSearch() {
         <div className="gs-panel" role="listbox">
           {state.error && <p className="gs-empty">{state.error}</p>}
           {state.loading && !d && <p className="gs-empty">Searching…</p>}
-          {empty && <p className="gs-empty">No matches for “{q.trim()}”.</p>}
+          {empty && <p className="gs-empty">No contacts, bookings or deals match “{q.trim()}”.</p>}
           {d?.contacts.length > 0 && <Group title="Contacts">
             {d.contacts.map((c) => (
               <div key={c.id} className="gs-contact">
@@ -70,7 +70,14 @@ export default function GlobalSearch() {
           </Group>}
           {d?.bookings.length > 0 && <Group title="Bookings">{d.bookings.map((b) => <Item key={b.id} label={b.label} sub={`${fmt(b.date)} · ${STATUS[b.status] || b.status}${b.sublabel ? ` · ${b.sublabel}` : ""}`} onClick={() => go(recordHref.booking(b.id))} />)}</Group>}
           {d?.deals.length > 0 && <Group title="Deals">{d.deals.map((x) => <Item key={x.id} label={x.label} sub={[x.dealNumber && `#${x.dealNumber}`, x.sublabel, x.status].filter(Boolean).join(" · ")} onClick={() => go(recordHref.deal(x.id))} />)}</Group>}
+          {d?.invoices?.length > 0 && <Group title="Invoices">{d.invoices.map((x) => <Item key={x._id || x.id} label={`${x.invoiceNumber || "Invoice"} · ${x.currency === "HKD" || !x.currency ? "HK$" : `${x.currency} `}${Number(x.total || 0).toLocaleString("en-HK")}`} sub={[x.contactName || x.companyName, x.status].filter(Boolean).join(" · ")} onClick={() => go(`/invoices?search=${encodeURIComponent(x.invoiceNumber || q.trim())}`)} />)}</Group>}
           {d?.companies.length > 0 && <Group title="Companies">{d.companies.map((x) => <Item key={x.id} label={x.label} sub={x.sublabel} onClick={() => go(recordHref.company(x.id))} />)}</Group>}
+          {(d || state.error) && (
+            <button type="button" className="gs-item" onClick={() => go(`/invoices?search=${encodeURIComponent(q.trim())}`)}>
+              <b>Search invoices for “{q.trim()}”</b>
+              <small>Opens the Invoices page with this search</small>
+            </button>
+          )}
         </div>
       )}
     </div>

@@ -47,3 +47,9 @@
 .cd-db h4 { margin: 0 0 6px; font-size: var(--text-14, 14px); }
 .cd-db .rr-list { max-height: 260px; overflow-y: auto; }
 @media (max-width: 720px) { .cd-db { grid-template-columns: minmax(0, 1fr); } }
+
+/* Invoices search, filter and paging (18 Dec) */
+.inv-toolbar { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin: 0 0 12px; }
+.inv-toolbar input[type="search"] { flex: 1 1 320px; min-width: 220px; }
+.inv-toolbar select { flex: 0 0 auto; }
+.inv-pager { display: flex; gap: 12px; align-items: center; justify-content: center; padding: 14px 0; }

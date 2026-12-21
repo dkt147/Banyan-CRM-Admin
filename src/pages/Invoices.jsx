@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
+import { useLocation } from "react-router-dom";
 
 import { Page, Empty } from "./Dashboard";
 
@@ -188,6 +189,19 @@ export default function Invoices() {
 
 
   const [rows, setRows] = useState([]);
+  // Search, status filter and paging (client feedback 18 Dec: the search box at the top
+  // searches contacts, not invoices; the list only showed the first 100).
+  const [search, setSearch] = useState(() => new URLSearchParams(window.location.search).get("search") || "");
+  const [statusFilter, setStatusFilter] = useState("");
+  // The top search bar links here with ?search=; pick it up even when this page is already open.
+  const location = useLocation();
+  useEffect(() => {
+    const fromUrl = new URLSearchParams(location.search).get("search");
+    if (fromUrl !== null) { setSearch(fromUrl); setListPage(1); }
+  }, [location.search]);
+  const [listPage, setListPage] = useState(1);
+  const [pageInfo, setPageInfo] = useState({ total: 0, pages: 1 });
+  const [counts, setCounts] = useState({ total: 0, awaiting: 0, overdue: 0, paid: 0 });
 
 
 
@@ -237,25 +251,26 @@ export default function Invoices() {
 
 
 
-      const response = await request("/invoices", {
-
-        query: {
-
-          page: 1,
-
-          limit: 100,
-
-          sort: "dueAt",
-
-          order: "asc",
-
-        },
-
-      });
-
-
-
-      setRows(getItems(response));
+      const term = search.trim();
+      const response = await request("/invoices", {
+        query: {
+          page: listPage,
+          limit: 50,
+          sort: "dueAt",
+          order: "desc",
+          ...(term ? { search: term } : {}),
+          ...(statusFilter ? { status: statusFilter } : {}),
+        },
+      });
+      setRows(getItems(response));
+      const pg = response?.data?.pagination || response?.pagination || {};
+      setPageInfo({ total: Number(pg.total) || 0, pages: Math.max(1, Number(pg.pages || pg.totalPages) || 1) });
+      const countOf = async (status) => {
+        const r = await request("/invoices", { query: { page: 1, limit: 1, ...(status ? { status } : {}) } });
+        return Number((r?.data?.pagination || r?.pagination || {}).total) || 0;
+      };
+      const [total, awaiting, overdue, paid] = await Promise.all(["", "awaiting", "overdue", "paid"].map(countOf));
+      setCounts({ total, awaiting, overdue, paid });
 
       setError("");
 
@@ -388,6 +403,13 @@ export default function Invoices() {
     load();
 
   }, []);
+
+  const [searchReady, setSearchReady] = useState(false);
+  useEffect(() => {
+    if (!searchReady) { setSearchReady(true); return undefined; }
+    const t = setTimeout(() => loadInvoices(), 300);
+    return () => clearTimeout(t);
+  }, [search, statusFilter, listPage]);
 
   // Stripe Checkout redirects back here, but the verified webhook is the source
   // of truth for invoice status. Poll the backend instead of trusting URL params.
@@ -953,29 +975,7 @@ export default function Invoices() {
 
 
 
-  const metrics = useMemo(
-
-    () => ({
-
-      total: rows.length,
-
-
-
-      awaiting: rows.filter((invoice) => invoice.status === "awaiting").length,
-
-
-
-      overdue: rows.filter((invoice) => invoice.status === "overdue").length,
-
-
-
-      paid: rows.filter((invoice) => invoice.status === "paid").length,
-
-    }),
-
-    [rows],
-
-  );
+  const metrics = counts;
 
 
 
@@ -1087,7 +1087,26 @@ export default function Invoices() {
 
 
 
-      <section className="panel table-wrap">
+            <div className="inv-toolbar">
+        <input
+          type="search"
+          placeholder="Search by invoice number or description, e.g. INV-0600"
+          value={search}
+          onChange={(e) => { setSearch(e.target.value); setListPage(1); }}
+          aria-label="Search invoices"
+        />
+        <select value={statusFilter} onChange={(e) => { setStatusFilter(e.target.value); setListPage(1); }} aria-label="Filter by status">
+          <option value="">All statuses</option>
+          <option value="awaiting">Awaiting</option>
+          <option value="overdue">Overdue</option>
+          <option value="paid">Paid</option>
+          <option value="draft">Draft</option>
+          <option value="cancelled">Cancelled</option>
+        </select>
+        <span className="muted">{pageInfo.total} {pageInfo.total === 1 ? "invoice" : "invoices"}</span>
+      </div>
+
+<section className="panel table-wrap">
 
         <table>
 
@@ -1274,9 +1293,16 @@ export default function Invoices() {
 
         {rows.length === 0 && (
 
-          <Empty text={loading ? "Loading invoices..." : "No invoices."} />
+          <Empty text={loading ? "Loading invoices..." : search.trim() || statusFilter ? "No invoices match. To find a customer's invoices, open their contact or company and use the Invoices tab." : "No invoices."} />
+        )}
 
-        )}
+        {pageInfo.pages > 1 && (
+          <div className="inv-pager">
+            <button type="button" className="btn secondary" disabled={listPage <= 1 || loading} onClick={() => setListPage((p) => Math.max(1, p - 1))}>Previous</button>
+            <span>Page {listPage} of {pageInfo.pages}</span>
+            <button type="button" className="btn secondary" disabled={listPage >= pageInfo.pages || loading} onClick={() => setListPage((p) => p + 1)}>Next</button>
+          </div>
+        )}
 
       </section>
 
