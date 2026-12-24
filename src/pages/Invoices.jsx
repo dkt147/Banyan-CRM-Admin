@@ -229,6 +229,8 @@ export default function Invoices() {
   const [error, setError] = useState("");
 
   const [stripeNotice, setStripeNotice] = useState("");
+  const [xeroNotice, setXeroNotice] = useState("");
+  const [sendingXero, setSendingXero] = useState("");
   const [payingInvoiceId, setPayingInvoiceId] = useState("");
   const [paymentLinks, setPaymentLinks] = useState({});
 
@@ -500,7 +502,24 @@ export default function Invoices() {
 
 
 
-  function openEdit(invoice) {
+    // 23 Dec: send one unpaid CRM invoice to Xero (staff confirm each time). Paid invoices can't be
+  // sent this way yet: Xero needs the payment recorded against a bank account too.
+  async function sendToXero(invoice) {
+    const label = invoice.invoiceNumber || "this invoice";
+    if (!window.confirm("Send " + label + " to Xero? It is created in Xero as an invoice awaiting payment.")) return;
+    setSendingXero(invoice._id); setError(""); setXeroNotice("");
+    try {
+      await request("/integrations/xero/invoices/" + invoice._id + "/sync", { method: "POST", body: {} });
+      setXeroNotice(label + " was sent to Xero.");
+      await loadInvoices();
+    } catch (e) {
+      setError(e.message || "Could not send the invoice to Xero.");
+    } finally {
+      setSendingXero("");
+    }
+  }
+
+function openEdit(invoice) {
 
     setEditingId(invoice._id);
 
@@ -1073,6 +1092,12 @@ export default function Invoices() {
           <span>{stripeNotice}</span>
         </div>
       )}
+      {xeroNotice && (
+        <div className="notice green">
+          <b>Xero</b>
+          <span>{xeroNotice}</span>
+        </div>
+      )}
 
       <div className="metrics five">
 
@@ -1257,7 +1282,12 @@ export default function Invoices() {
 
 
 
-                    {["awaiting", "overdue"].includes(invoice.status) && (
+                    {["awaiting", "overdue", "draft"].includes(invoice.status) && invoice.provider !== "xero" && !xeroUrl(invoice) && (
+                      <button className="btn ghost" disabled={Boolean(sendingXero)} onClick={() => sendToXero(invoice)}>
+                        {sendingXero === invoice._id ? "Sending…" : "Send to Xero"}
+                      </button>
+                    )}
+                    {["awaiting", "overdue"].includes(invoice.status) && (
                       <button
                         className="btn primary"
                         onClick={() => createOrCopyPaymentLink(invoice)}
