@@ -5,6 +5,7 @@ import { invalidateLookups, personLabel, useLookups } from "../utils/useLookups"
 import { parseMoney, moneyInputProps } from "../utils/money";
 import { LEAD_SOURCES, leadSourceLabel } from "../utils/leadSources";
 import { NewContactFields, blankContact, createContact } from "./NewContactModal";
+import ContactSearchSelect from "./ContactSearchSelect";
 
 // "New deal" from the dashboard, a contact or company page, and the Deals list. POST /deals.
 //   contact  – fixed contact (contact page)
@@ -23,19 +24,26 @@ export const PRODUCT_TYPES = PRODUCT_GROUPS.flatMap(([, items]) => items);
 const PRODUCT_PRICES = { half_day_pass: 150, day_pass: 250, day_pass_package: 2188 };
 // The product that fits each pipeline, chosen when the pipeline changes.
 const PIPELINE_PRODUCT = { membership: "membership", "private-office": "private_office", "virtual-office": "virtual_office", transactional: "day_pass", "venue-hire": "venue_hire" };
+// 23 Dec: the product picks its pipeline (passes, meeting rooms and podcast → Transactional).
+export const PRODUCT_PIPELINE = {
+  membership: "membership", private_office: "private-office", virtual_office: "virtual-office",
+  half_day_pass: "transactional", day_pass: "transactional", day_pass_package: "transactional", hour_pass: "transactional",
+  meeting_room: "transactional", podcast: "transactional", venue_hire: "venue-hire", event_space: "venue-hire",
+};
 // Kept for older imports.
 export const DEAL_SOURCES = LEAD_SOURCES;
 
-export default function NewDealModal({ contact = null, contacts = null, company = null, onClose, onCreated }) {
+export default function NewDealModal({ contact = null, contacts = null, company = null, pipelineId: initialPipelineId = "", onClose, onCreated }) {
   const { request } = useAuth();
-  const lookups = useLookups(contact || contacts ? ["pipelines"] : ["pipelines", "contacts"]);
+  const lookups = useLookups(["pipelines"]);
   const pipelines = lookups.pipelines || [];
   const [extraContacts, setExtraContacts] = useState([]); // created here, kept if the deal then failed
-  const contactOptions = contact ? [contact] : [...extraContacts, ...(contacts || lookups.contacts || [])];
-  const contactsLoading = !contact && !contacts && (lookups.loading || []).includes("contacts");
+  // Company page: choose from its people (a short list). Elsewhere: type to search all contacts.
+  const contactOptions = contact ? [contact] : contacts ? [...extraContacts, ...contacts] : [];
+  const [searched, setSearched] = useState(null);
   const canAddContact = !contact;
   const [v, setV] = useState({
-    title: "", contactId: contact?._id || contacts?.[0]?._id || "", pipelineId: "", stageId: "",
+    title: "", contactId: contact?._id || contacts?.[0]?._id || "", pipelineId: initialPipelineId || "", stageId: "",
     value: "", productType: "membership", source: "", expectedCloseDate: "",
   });
   const [addingContact, setAddingContact] = useState(false);
@@ -63,10 +71,10 @@ export default function NewDealModal({ contact = null, contacts = null, company 
       .catch((e) => alive && setError(e.message || "Could not load the stages."));
     return () => { alive = false; };
   }, [v.pipelineId, request]);
-  useEffect(() => { if (!v.contactId && contactOptions[0]) setV((x) => ({ ...x, contactId: contactOptions[0]._id })); }, [contactOptions, v.contactId]);
+  useEffect(() => { if (contacts && !v.contactId && contactOptions[0]) setV((x) => ({ ...x, contactId: contactOptions[0]._id })); }, [contacts, contactOptions, v.contactId]);
 
   const stageId = stages.some((s) => s._id === v.stageId) ? v.stageId : stages[0]?._id || "";
-  const picked = contactOptions.find((c) => c._id === v.contactId);
+  const picked = contact || contacts ? contactOptions.find((c) => c._id === v.contactId) : searched;
   // The deal's lead source follows the chosen contact unless staff pick one.
   const contactSource = addingContact ? newContact.source : picked?.source || "";
 
@@ -78,20 +86,22 @@ export default function NewDealModal({ contact = null, contacts = null, company 
   function pickProduct(productType) {
     const prev = PRODUCT_PRICES[v.productType];
     const keepValue = v.value && !(prev && parseMoney(v.value) === prev);
-    setV({ ...v, productType, value: keepValue ? v.value : PRODUCT_PRICES[productType] ? String(PRODUCT_PRICES[productType]) : v.value && !prev ? v.value : "" });
+    const match = pipelines.find((p) => p.key === PRODUCT_PIPELINE[productType]);
+    const pipelineId = match && match._id !== v.pipelineId ? match._id : v.pipelineId;
+    setV({ ...v, productType, pipelineId, stageId: pipelineId === v.pipelineId ? v.stageId : "", value: keepValue ? v.value : PRODUCT_PRICES[productType] ? String(PRODUCT_PRICES[productType]) : v.value && !prev ? v.value : "" });
   }
 
   async function submit(e) {
     e.preventDefault();
     if (!v.title.trim()) { setError("Give the deal a title, e.g. “Half day pass – walk-in”."); return; }
-    if (!addingContact && !v.contactId) { setError(company ? "Add a contact to this company first: every deal needs a contact." : "Choose a contact, or create a new one."); return; }
+    if (!addingContact && !(contact || contacts ? v.contactId : searched?._id)) { setError(company ? "Add a contact to this company first: every deal needs a contact." : "Choose a contact, or create a new one."); return; }
     if (!v.pipelineId || !stageId) { setError("Choose a pipeline and stage."); return; }
     const value = String(v.value).trim() === "" ? 0 : parseMoney(v.value);
     if (!Number.isFinite(value) || value < 0) { setError("Value must be 0 or more."); return; }
     setBusy(true); setError("");
     let made = null;
     try {
-      let contactId = v.contactId, chosen = picked;
+      let contactId = contact || contacts ? v.contactId : searched?._id, chosen = picked;
       if (addingContact) {
         made = await createContact(request, { ...newContact, companyId: company?._id || "" });
         contactId = made._id; chosen = made;
@@ -107,7 +117,7 @@ export default function NewDealModal({ contact = null, contacts = null, company 
       onCreated(r.data);
     } catch (err) {
       // The contact was created but the deal wasn't: keep it selected so a retry doesn't make a duplicate.
-      if (made) { setAddingContact(false); setV((x) => ({ ...x, contactId: made._id })); setExtraContacts((x) => [made, ...x]); }
+      if (made) { setAddingContact(false); setV((x) => ({ ...x, contactId: made._id })); setExtraContacts((x) => [made, ...x]); setSearched(made); }
       setError(made ? `${personLabel(made)} was added as a contact, but the deal wasn't created: ${err.message}` : err.message || "The deal could not be created.");
       setBusy(false);
     }
@@ -130,14 +140,20 @@ export default function NewDealModal({ contact = null, contacts = null, company 
         ) : <>
           <label>Contact
             {contact ? <input value={personLabel(contact)} disabled readOnly />
-              : <select value={v.contactId} disabled={busy} onChange={(e) => setV({ ...v, contactId: e.target.value })}>
-                {!contactOptions.length && <option value="">{contactsLoading ? "Loading…" : "No contacts"}</option>}
-                {contactOptions.map((c) => <option key={c._id} value={c._id}>{personLabel(c)}</option>)}
-              </select>}
+              : contacts ? <select value={v.contactId} disabled={busy} onChange={(e) => setV({ ...v, contactId: e.target.value })}>
+                {!contactOptions.length && <option value="">No contacts</option>}
+                {[...contactOptions].sort((a, b) => personLabel(a).localeCompare(personLabel(b))).map((c) => <option key={c._id} value={c._id}>{personLabel(c)}</option>)}
+              </select>
+              : <ContactSearchSelect value={searched} onChange={setSearched} disabled={busy} />}
             {canAddContact && <button type="button" className="btn-link nd-add-contact" disabled={busy} onClick={() => setAddingContact(true)}>+ New contact</button>}
           </label>
           <label>Company<input value={company?.name || (picked?.companyId && typeof picked.companyId === "object" ? picked.companyId.name : "") || "From the contact"} disabled readOnly /></label>
         </>}
+        <label>Product
+          <select value={v.productType} disabled={busy} onChange={(e) => pickProduct(e.target.value)}>
+            {PRODUCT_GROUPS.map(([group, items]) => <optgroup key={group} label={group}>{items.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</optgroup>)}
+          </select>
+        </label>
         <label>Pipeline
           <select value={v.pipelineId} disabled={busy} onChange={(e) => pickPipeline(e.target.value)}>
             {pipelines.map((p) => <option key={p._id} value={p._id}>{p.name}</option>)}
@@ -147,11 +163,6 @@ export default function NewDealModal({ contact = null, contacts = null, company 
           <select value={stageId} disabled={busy} onChange={(e) => setV({ ...v, stageId: e.target.value })}>
             {!stages.length && <option value="">Loading…</option>}
             {stages.map((s) => <option key={s._id} value={s._id}>{s.name}</option>)}
-          </select>
-        </label>
-        <label>Product
-          <select value={v.productType} disabled={busy} onChange={(e) => pickProduct(e.target.value)}>
-            {PRODUCT_GROUPS.map(([group, items]) => <optgroup key={group} label={group}>{items.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</optgroup>)}
           </select>
         </label>
         <label>Value (HK$)<input {...moneyInputProps} value={v.value} disabled={busy} placeholder="0" onChange={(e) => setV({ ...v, value: e.target.value })} /></label>

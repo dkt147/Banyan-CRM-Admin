@@ -14,6 +14,7 @@ import SendMessageModal from "../../components/SendMessageModal";
 import { PRODUCT_TYPES } from "../../components/NewDealModal";
 import { leadSourceLabel, leadSourceOptions } from "../../utils/leadSources";
 import RecordPaymentModal, { methodLabel } from "../../components/RecordPaymentModal";
+import DealPayments, { useDealPayments } from "../../components/DealPayments";
 
 // Pipelines whose won deals are memberships: offer to add the membership straight away.
 const MEMBERSHIP_PIPELINES = ["membership", "private-office", "virtual-office"];
@@ -47,6 +48,8 @@ export default function DealDetail() {
   // 15 Dec (client scenarios): message the contact with a template; record a desk payment.
   const [messaging, setMessaging] = useState(null);   // null | { kind, data }
   const [paying, setPaying] = useState(false);
+  const [payKey, setPayKey] = useState(0);
+  const payments = useDealPayments(id, payKey);
   const [info, setInfo] = useState("");
 
   const load = useCallback(async () => {
@@ -107,7 +110,7 @@ export default function DealDetail() {
   // After a desk payment: the server has marked the deal won. Walk-ins (transactional pipeline) go
   // straight to its Completed stage. Then, if asked, prepare the receipt.
   async function paymentRecorded({ invoice, method, amount, description, sendReceipt }) {
-    setPaying(false); setActionError("");
+    setPaying(false); setActionError(""); setPayKey((k) => k + 1);
     try {
       await load();
       if (deal?.pipelineId?.key === "transactional") {
@@ -164,12 +167,13 @@ export default function DealDetail() {
   return (
     <DetailLayout
       type="deal" id={id} listPath="/deal" listLabel="Deals"
+      renderTop={() => deal && <DealPayments deal={deal} payments={payments} onRecord={canWrite ? () => { setInfo(""); setPaying(true); } : null} />}
       title={deal?.title} subtitle={deal ? `Deal ${deal.dealNumber ? `#${deal.dealNumber}` : ""} · ${deal.pipelineId?.name || ""}` : ""}
       loading={loading} error={error} onRetry={load}
       badges={deal && <><Badge>{deal.stageId?.name || "—"}</Badge><Badge tone={deal.status === "won" ? "good" : deal.status === "lost" ? "warn" : ""}>{deal.status}</Badge><b className="dl-amount">{formatMoney(deal.value, deal.currency)}</b></>}
       actions={canWrite && deal && <>
         {contact && <button type="button" className="btn primary" onClick={() => { setInfo(""); setMessaging({ kind: "general_message" }); }}>Send a message</button>}
-        {contact && !deal.metadata?.paymentReceivedConfirmed && <button type="button" className="btn ghost" onClick={() => { setInfo(""); setPaying(true); }}>Record payment</button>}
+        <button type="button" className="btn ghost" onClick={() => { setInfo(""); setPaying(true); }}>{payments.paid.length ? "Record another payment" : "Record payment"}</button>
         <button type="button" className="btn ghost" onClick={() => setNewCompany(true)}>New company</button>
         <button type="button" className="btn ghost" onClick={remove}>Delete</button>
       </>}
@@ -240,7 +244,7 @@ export default function DealDetail() {
           onClose={() => setMessaging(null)} onDone={(msg) => { setMessaging(null); setInfo(msg); }} />
       )}
       {paying && contact && (
-        <RecordPaymentModal deal={deal} contact={contact} company={company} onClose={() => setPaying(false)} onRecorded={paymentRecorded} />
+        <RecordPaymentModal deal={deal} contact={contact} company={company} defaultAmount={Number(deal.value || 0) > payments.paidTotal ? Number(deal.value || 0) - payments.paidTotal : null} onClose={() => setPaying(false)} onRecorded={paymentRecorded} />
       )}
       {wonMembership && contact && (
         <MembershipModal contact={contact} company={company} deal={deal}

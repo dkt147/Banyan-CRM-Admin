@@ -53,3 +53,17 @@
 .inv-toolbar input[type="search"] { flex: 1 1 320px; min-width: 220px; }
 .inv-toolbar select { flex: 0 0 auto; }
 .inv-pager { display: flex; gap: 12px; align-items: center; justify-content: center; padding: 14px 0; }
+
+/* 23 Dec: contact search, deal payments, invoice links, pipeline drawer */
+.csel { position: relative; }
+.csel input { width: 100%; }
+.csel-list { position: absolute; z-index: 30; left: 0; right: 0; top: calc(100% + 4px); margin: 0; padding: 4px; list-style: none; background: var(--surface, #fff); border: 1px solid var(--line, #e3e6ea); border-radius: 10px; box-shadow: 0 8px 24px rgba(0,0,0,.08); max-height: 280px; overflow-y: auto; }
+.csel-list button { display: flex; flex-direction: column; align-items: flex-start; width: 100%; text-align: left; padding: 8px 10px; border: 0; background: none; border-radius: 8px; cursor: pointer; }
+.csel-list button:hover, .csel-list button:focus { background: var(--hover, #f3f5f7); }
+.csel-list small, .csel-picked small { color: var(--muted, #6b7280); }
+.csel-empty { padding: 8px 10px; color: var(--muted, #6b7280); }
+.csel-picked { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 8px 10px; border: 1px solid var(--line, #e3e6ea); border-radius: 8px; }
+.dp-summary { margin: 0 0 8px; }
+.dp-row { display: flex; flex-direction: column; padding: 6px 0; }
+.inv-xero-link { display: block; font-size: 12px; }
+.drawer-open-full { display: inline-flex; margin-bottom: 12px; text-decoration: none; }

@@ -15,7 +15,8 @@ const day = (v) => {
 };
 export const xeroUrl = (inv) =>
   inv?.metadata?.onlineInvoiceUrl || inv?.metadata?.xeroUrl
-  || (inv?.provider === "xero" && inv?.externalId ? `https://go.xero.com/AccountsReceivable/View.aspx?InvoiceID=${encodeURIComponent(inv.externalId)}` : "");
+  || (inv?.metadata?.xeroInvoiceId || (inv?.provider === "xero" && inv?.externalId)
+    ? `https://go.xero.com/AccountsReceivable/View.aspx?InvoiceID=${encodeURIComponent(inv.metadata?.xeroInvoiceId || inv.externalId)}` : "");
 
 export function useRecordInvoices(type, id) {
   const { request } = useAuth();

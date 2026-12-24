@@ -578,7 +578,7 @@ export default function Dashboard() {
               {dashboard.overview.occupancy.offices.capacity} offices
             </small>
           ) : (
-            <small>Configure desk and office capacity</small>
+            <small>Set desk and office capacity in Profile → Workspace settings</small>
           )}
         </button>
         <button

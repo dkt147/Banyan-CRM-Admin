@@ -12,6 +12,7 @@ import { useAuth } from "../auth/AuthContext";
 import { fromHkInput, toHkInput } from "../utils/hkTime";
 import { REVENUE_TYPES } from "../xero/revenue";
 import { methodLabel } from "../components/RecordPaymentModal";
+import { xeroUrl } from "../components/RecordInvoices";
 
 
 
@@ -1128,7 +1129,8 @@ export default function Invoices() {
 
               <th>Status</th>
 
-              <th>Due</th>
+              <th>Created</th>
+              <th>Due</th>
 
               <th>Actions</th>
 
@@ -1147,6 +1149,7 @@ export default function Invoices() {
                 <td>
 
                   <b>{invoice.invoiceNumber || invoice._id?.slice(-8)}</b>
+                  {xeroUrl(invoice) ? <a className="inv-xero-link" href={xeroUrl(invoice)} target="_blank" rel="noreferrer">Open in Xero ↗</a> : <small className="muted" style={{ display: "block" }}>Not in Xero</small>}
                   {invoice.paymentMethod && invoice.paymentMethod !== "xero" && <small className="muted" style={{ display: "block" }}>Paid by {methodLabel(invoice.paymentMethod)}</small>}
 
                 </td>
@@ -1219,7 +1222,8 @@ export default function Invoices() {
 
 
 
-                <td>{formatDate(invoice.dueAt)}</td>
+                <td>{formatDate(invoice.createdAt)}</td>
+                <td>{formatDate(invoice.dueAt)}</td>
 
 
 

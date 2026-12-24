@@ -4,6 +4,11 @@ import Badge from "../components/Badge";
 import Modal from "../components/Modal";
 import { useAuth } from "../auth/AuthContext";
 import { sourceLabel } from "../utils/sourceLabel";
+import { Link, useNavigate } from "react-router-dom";
+import NewDealModal, { PRODUCT_TYPES } from "../components/NewDealModal";
+import { recordHref } from "../utils/recordLinks";
+
+const productLabel = (k) => (PRODUCT_TYPES.find(([v]) => v === k) || [k, k === "transactional" ? "Walk-in / transactional" : k])[1];
 
 const blankPipeline = {
   name: "",
@@ -420,6 +425,7 @@ export default function Pipelines() {
   const [drawer, setDrawer] = useState(null);
   const [draggingDealId, setDraggingDealId] = useState(null);
   const [newDeal, setNewDeal] = useState(false);
+  const navigate = useNavigate();
 
   const [pipelineModal, setPipelineModal] = useState(null);
   const [stageModal, setStageModal] = useState(null);
@@ -1186,7 +1192,7 @@ export default function Pipelines() {
                             {deal.dealNumber != null && <small>Deal #{deal.dealNumber}</small>}
 
                             <span>
-                              {deal.productType || "Deal"} ·{" "}
+                              {deal.productType ? productLabel(deal.productType) : "Deal"} ·{" "}
                               {deal.currency || "HKD"}{" "}
                               {Number(deal.value || 0).toLocaleString()}
                             </span>
@@ -1593,120 +1599,12 @@ export default function Pipelines() {
         </Modal>
       )}
 
-      {newDeal && (
-        <Modal
-          title="New deal"
+      {newDeal && pipe && (
+        <NewDealModal
+          pipelineId={pipe._id}
           onClose={() => setNewDeal(false)}
-          actions={
-            <>
-              <button className="btn ghost" onClick={() => setNewDeal(false)}>
-                Cancel
-              </button>
-
-              <button
-                className="btn primary"
-                disabled={saving}
-                onClick={createDeal}
-              >
-                {saving ? "Creating…" : "Create deal"}
-              </button>
-            </>
-          }
-        >
-          <label>
-            Title
-            <input
-              value={form.title}
-              onChange={(event) =>
-                setForm((current) => ({
-                  ...current,
-                  title: event.target.value,
-                }))
-              }
-              placeholder="Private office — 4 desks"
-            />
-          </label>
-
-          <label>
-            Contact
-            <select
-              value={form.contactId}
-              onChange={(event) =>
-                setForm((current) => ({
-                  ...current,
-                  contactId: event.target.value,
-                }))
-              }
-            >
-              <option value="">Select contact</option>
-
-              {contacts.map((contact) => (
-                <option key={contact._id} value={contact._id}>
-                  {contact.firstName} {contact.lastName}
-                </option>
-              ))}
-            </select>
-          </label>
-
-          <label>
-            Company
-            <select
-              value={form.companyId}
-              onChange={(event) =>
-                setForm((current) => ({
-                  ...current,
-                  companyId: event.target.value,
-                }))
-              }
-            >
-              <option value="">No company</option>
-
-              {companies.map((company) => (
-                <option key={company._id} value={company._id}>
-                  {company.name}
-                </option>
-              ))}
-            </select>
-          </label>
-
-          <div className="pipeline-modal-grid">
-            <label>
-              Value
-              <input
-                type="number"
-                min="0"
-                value={form.value}
-                onChange={(event) =>
-                  setForm((current) => ({
-                    ...current,
-                    value: event.target.value,
-                  }))
-                }
-              />
-            </label>
-
-            <label>
-              Product type
-              <select
-                value={form.productType}
-                onChange={(event) =>
-                  setForm((current) => ({
-                    ...current,
-                    productType: event.target.value,
-                  }))
-                }
-              >
-                <option value="membership">Membership</option>
-
-                <option value="private_office">Private office</option>
-
-                <option value="venue_hire">Venue hire</option>
-
-                <option value="transactional">Transactional</option>
-              </select>
-            </label>
-          </div>
-        </Modal>
+          onCreated={(d) => { setNewDeal(false); navigate(recordHref.deal(d._id)); }}
+        />
       )}
     </Page>
   );
@@ -1720,7 +1618,7 @@ function DealDrawer({ deal, stages, onMove, onClose }) {
     <div className="drawer">
       <div className="drawer-head">
         <div>
-          <span className="eyebrow">Deal · {deal.productType || "CRM"}</span>
+          <span className="eyebrow">Deal{deal.dealNumber ? ` #${deal.dealNumber}` : ""} · {deal.productType ? productLabel(deal.productType) : "CRM"}</span>
 
           <h2>{deal.title}</h2>
         </div>
@@ -1731,6 +1629,7 @@ function DealDrawer({ deal, stages, onMove, onClose }) {
       </div>
 
       <div className="drawer-body">
+        <Link className="btn primary drawer-open-full" to={recordHref.deal(deal._id)}>Open full deal page</Link>
         <div className="deal-meta">
           <Badge>{deal.status}</Badge>
 

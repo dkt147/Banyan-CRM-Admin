@@ -20,11 +20,11 @@ const REVENUE_FOR_PRODUCT = {
   membership: "individual_membership", private_office: "private_office", virtual_office: "additional_services",
 };
 
-export default function RecordPaymentModal({ deal, contact, company, onClose, onRecorded }) {
+export default function RecordPaymentModal({ deal, contact, company, defaultAmount = null, onClose, onRecorded }) {
   const { request } = useAuth();
   const [v, setV] = useState({
     description: deal?.title || "",
-    amount: deal?.value ? String(deal.value) : "",
+    amount: defaultAmount != null ? String(defaultAmount) : deal?.value ? String(deal.value) : "",
     method: "cash",
     revenueType: REVENUE_FOR_PRODUCT[deal?.productType] || "",
     sendReceipt: Boolean(contact?.email || contact?.whatsapp || contact?.phone),

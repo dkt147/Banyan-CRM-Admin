@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import { Page, SectionTitle } from "./Dashboard";
 import { useAuth } from "../auth/AuthContext";
 import EmailCopySettings from "../components/EmailCopySettings";
+import CapacitySettings from "../components/CapacitySettings";
 import ReferralSettings from "../components/ReferralSettings";
 export default function Workspace() {
   const { request, user } = useAuth();
@@ -65,6 +66,7 @@ export default function Workspace() {
           </button>
         </div>
       </section>
+      <CapacitySettings />
       <EmailCopySettings />
       <ReferralSettings />
     </Page>

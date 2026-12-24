@@ -85,8 +85,24 @@ export function AuthProvider({ children }) {
   const request = useCallback(
     async (path, options = {}) => {
       const token = accessToken;
+      // 23 Dec (client: "data loading not always working"): a page load (GET) that fails on a
+      // network error, a server restart (502/503/504) or a rate limit (429) is retried up to twice
+      // after a short wait. Saves (POST/PATCH/DELETE) are never retried, so nothing is done twice.
+      const isRead = !options.method || String(options.method).toUpperCase() === "GET";
+      const transient = (e) => !e?.status || [429, 502, 503, 504].includes(e.status);
+      const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+      const attempt = async (tok) => {
+        for (let i = 0; ; i += 1) {
+          try {
+            return await apiRequest(path, { ...options, token: tok });
+          } catch (e) {
+            if (!isRead || i >= 2 || !transient(e) || e?.name === "AbortError" || options.signal?.aborted) throw e;
+            await wait(e?.status === 429 ? 2000 : 800 * (i + 1));
+          }
+        }
+      };
       try {
-        return await apiRequest(path, { ...options, token });
+        return await attempt(token);
       } catch (error) {
         if (
           error?.status === 401 &&

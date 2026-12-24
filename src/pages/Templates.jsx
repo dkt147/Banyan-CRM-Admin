@@ -9,9 +9,22 @@ import { usePermissions } from "../utils/permissions";
 //  2. Design it in an email tool (Brevo, Mailchimp, Canva…), export the HTML and import it.
 // Both are stored the same way (subject + body); the preview shows sample data.
 
-const CATEGORIES = ["membership", "renewal_reminder", "day_pass", "meeting_rooms", "events", "virtual_office", "follow_up", "general"];
-const catLabel = (c) => String(c || "general").replace(/_/g, " ").replace(/^\w/, (x) => x.toUpperCase());
+const CATEGORIES = ["membership", "renewal_reminder", "day_pass", "meeting_rooms", "events", "general"];
+// 23 Dec: each suggested message uses the newest active template in its category as its draft,
+// instead of the built-in text (category keys from the server's prompt kinds).
+const PROMPT_CATEGORIES = [
+  ["general_message", "Write your own message"], ["payment_receipt", "Payment receipt"], ["daypass_feedback", "How was your visit?"],
+  ["follow_up", "Tour confirmation"], ["tour_followup", "Tour follow-up"], ["tour_day_pass", "Free day pass after a tour"],
+  ["daypass_upgrade", "Suggest the 10-day pack"], ["membership_offer", "Offer a membership"], ["desk_upgrade", "Suggest an upgrade (part-time to full-time)"],
+  ["win_back", "No visit for 30 days"], ["alumni_offer", "Alumni offer (left Banyan)"], ["room_returning", "Returning-customer discount"],
+  ["review_request", "Ask for a review"], ["waitlist_available", "Space available (waitlist)"], ["promotion", "Promotion"],
+  ["virtual_office", "Virtual Office welcome / documents needed"], ["vo_mail", "Virtual Office: mail received"], ["vo_parcel", "Virtual Office: parcel received"],
+  ["vo_balance", "Virtual Office: monthly meeting room balance"],
+];
+const PROMPT_LABEL = Object.fromEntries(PROMPT_CATEGORIES);
+const catLabel = (c) => PROMPT_LABEL[c] ? "Suggested message: " + PROMPT_LABEL[c] : String(c || "general").replace(/_/g, " ").replace(/^\w/, (x) => x.toUpperCase());
 const CATEGORY_HELP = {
+  ...Object.fromEntries(PROMPT_CATEGORIES.map(([k, l]) => [k, 'Used as the draft for the "' + l + '" suggested message, instead of the built-in text. If there are several, the newest active one is used. Staff still check and edit each message before it is sent.'])),
   renewal_reminder: "Used for automatic membership renewal emails: the newest active template in this category is sent. It can also use {{endDate}} and {{daysLeft}}.",
 };
 export const VARIABLES = [
@@ -178,7 +191,8 @@ function TemplateEditor({ initial, isNew, onClose, onSaved }) {
       <div className="form-grid">
         <label>Name<input value={form.name} onChange={(e) => set({ name: e.target.value })} /></label>
         <label>Category<select value={form.category} onChange={(e) => set({ category: e.target.value })}>
-          {[...new Set([...CATEGORIES, form.category])].map((c) => <option key={c} value={c}>{catLabel(c)}</option>)}
+          <optgroup label="Templates">{[...new Set([...CATEGORIES, ...(PROMPT_LABEL[form.category] ? [] : [form.category])])].map((c) => <option key={c} value={c}>{catLabel(c)}</option>)}</optgroup>
+          <optgroup label="Suggested messages">{PROMPT_CATEGORIES.map(([c, l]) => <option key={c} value={c}>{l}</option>)}</optgroup>
         </select></label>
         <label className="form-span-2">Subject<input value={form.subject} onChange={(e) => set({ subject: e.target.value })} placeholder="e.g. Your meeting room booking on {{bookingDate}}" /></label>
       </div>
