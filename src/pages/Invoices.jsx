@@ -13,6 +13,7 @@ import { fromHkInput, toHkInput } from "../utils/hkTime";
 import { REVENUE_TYPES } from "../xero/revenue";
 import { methodLabel } from "../components/RecordPaymentModal";
 import { xeroUrl } from "../components/RecordInvoices";
+import { openInvoicePdf } from "../utils/invoicePdf";
 
 
 
@@ -185,7 +186,7 @@ function MetricX({ label, value }) {
 
 export default function Invoices() {
 
-  const { request } = useAuth();
+  const { request, accessToken, refreshSession } = useAuth();
 
 
 
@@ -1282,7 +1283,10 @@ function openEdit(invoice) {
 
 
 
-                    {["awaiting", "overdue", "draft"].includes(invoice.status) && invoice.provider !== "xero" && !xeroUrl(invoice) && (
+                    {invoice.provider !== "xero" && (
+                      <button className="btn ghost" onClick={() => openInvoicePdf({ accessToken, refreshSession }, invoice._id).catch((e) => setError(e.message))}>PDF</button>
+                    )}
+                    {["awaiting", "overdue", "draft"].includes(invoice.status) && invoice.provider !== "xero" && !xeroUrl(invoice) && (
                       <button className="btn ghost" disabled={Boolean(sendingXero)} onClick={() => sendToXero(invoice)}>
                         {sendingXero === invoice._id ? "Sending…" : "Send to Xero"}
                       </button>

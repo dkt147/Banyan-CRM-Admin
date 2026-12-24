@@ -36,7 +36,7 @@ const STATUS_LABEL = { create: "New", update: "Matched", skip: "Skipped", error:
 function autoMap(headers) {
   const map = {};
   FIELDS.forEach(([key, , aliases]) => {
-    const i = headers.findIndex((h) => aliases.includes(norm(h)));
+    const i = headers.findIndex((h) => aliases.map(norm).includes(norm(h)));
     if (i >= 0) map[key] = String(i);
   });
   return map;

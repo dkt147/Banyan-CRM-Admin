@@ -3,6 +3,7 @@ import { Page, SectionTitle } from "./Dashboard";
 import { useAuth } from "../auth/AuthContext";
 import EmailCopySettings from "../components/EmailCopySettings";
 import CapacitySettings from "../components/CapacitySettings";
+import BusinessDetailsSettings from "../components/BusinessDetailsSettings";
 import ReferralSettings from "../components/ReferralSettings";
 export default function Workspace() {
   const { request, user } = useAuth();
@@ -66,6 +67,7 @@ export default function Workspace() {
           </button>
         </div>
       </section>
+      <BusinessDetailsSettings />
       <CapacitySettings />
       <EmailCopySettings />
       <ReferralSettings />
