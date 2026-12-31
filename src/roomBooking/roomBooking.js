@@ -41,7 +41,7 @@ export function useRoomBookingConfig() {
     if (!configPromise) {
       configPromise = request("/room-bookings/config")
         .then((r) => (resolvedConfig = normalise(r?.data, user?.name || user?.email)))
-        .catch(() => { configPromise = null; return normalise(null, user?.name || user?.email); });
+        .catch(() => { configPromise = null; return { ...normalise(null, user?.name || user?.email), syncConfigured: null, unreachable: true }; });
     }
     configPromise.then((c) => active && setConfig(c));
     return () => { active = false; };

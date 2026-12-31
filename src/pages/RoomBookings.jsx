@@ -33,6 +33,13 @@ export function SyncStatus({ config }) {
 
 /** Shown while the CRM server can't read WordPress bookings (no BANYAN_CRM_TOKEN). */
 export function SyncWarning({ config }) {
+  // 31 Dec: when the CRM server can't be reached the page used to say "sync is off" (wrong cause).
+  if (config?.unreachable) return (
+    <div className="notice rb-sync-warning">
+      <b>Couldn't reach the CRM server</b>
+      <span>Bookings on the website are not affected. Reload this page in a minute to see the bookings list, customer names and payments.</span>
+    </div>
+  );
   if (!config || config.syncConfigured !== false) return null;
   return (
     <div className="notice error rb-sync-warning">

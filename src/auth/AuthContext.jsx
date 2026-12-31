@@ -7,7 +7,7 @@ import React, {
   useRef,
   useState,
 } from "react";
-import { apiRequest, API_BASE_URL } from "../api";
+import { apiRequest, wakeServer, API_BASE_URL } from "../api";
 import { setLoginNotice } from "../utils/loginNotice";
 
 const ACCESS_TOKEN_KEY = "banyan_access_token";
@@ -96,8 +96,12 @@ export function AuthProvider({ children }) {
           try {
             return await apiRequest(path, { ...options, token: tok });
           } catch (e) {
-            if (!isRead || i >= 2 || !transient(e) || e?.name === "AbortError" || options.signal?.aborted) throw e;
-            await wait(e?.status === 429 ? 2000 : 800 * (i + 1));
+            if (!isRead || i >= 3 || !transient(e) || e?.name === "AbortError" || options.signal?.aborted) throw e;
+            // Unreachable or restarting: wait until the server answers /health (up to 2 minutes
+            // while Render wakes it), then try again. A rate limit just waits briefly.
+            if (e?.status === 429) await wait(2000);
+            else if (!(await wakeServer())) throw e;
+            else await wait(300 * (i + 1));
           }
         }
       };

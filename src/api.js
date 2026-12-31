@@ -36,13 +36,20 @@ export async function apiRequest(path, { method = "GET", token, query, body, sig
   if (body !== undefined) headers["Content-Type"] = "application/json";
   if (token) headers.Authorization = `Bearer ${token}`;
 
-  const response = await fetch(buildUrl(path, query), {
-    method,
-    headers,
-    credentials: "include",
-    body: body === undefined ? undefined : JSON.stringify(body),
-    signal,
-  });
+  let response;
+  try {
+    response = await fetch(buildUrl(path, query), {
+      method,
+      headers,
+      credentials: "include",
+      body: body === undefined ? undefined : JSON.stringify(body),
+      signal,
+    });
+  } catch (e) {
+    if (e?.name === "AbortError") throw e;
+    // The browser's "Failed to fetch": the server could not be reached (often Render waking up).
+    throw new ApiError("Can't reach the CRM server right now. Please try again in a minute.", 0, null);
+  }
 
   if (response.status === 401 && retry) {
     return retry();
@@ -51,6 +58,36 @@ export async function apiRequest(path, { method = "GET", token, query, body, sig
 }
 
 export { API_BASE_URL };
+
+// 31 Dec (client: "Failed to fetch", data not loading): the server is on Render's free plan,
+// which sleeps after ~15 minutes without visits and takes up to a minute to start again.
+// wakeServer() pings /health until the server answers (shared by every caller), and tells
+// the app through a "crm-server" window event so it can show "Connecting to the server…".
+let waking = null;
+export function wakeServer(maxMs = 120000) {
+  if (waking) return waking;
+  const emit = (state) => window.dispatchEvent(new CustomEvent("crm-server", { detail: state }));
+  waking = (async () => {
+    const started = Date.now();
+    let shown = false;
+    const timer = setTimeout(() => { shown = true; emit("waking"); }, 1500);
+    try {
+      while (Date.now() - started < maxMs) {
+        try {
+          const r = await fetch(`${API_BASE_URL}/health`, { cache: "no-store" });
+          if (r.ok) return true;
+        } catch {}
+        await new Promise((res) => setTimeout(res, 3000));
+      }
+      return false;
+    } finally {
+      clearTimeout(timer);
+      if (shown) emit("ready");
+      waking = null;
+    }
+  })();
+  return waking;
+}
 
 export const endpoints = {
   health: () => "/health",
